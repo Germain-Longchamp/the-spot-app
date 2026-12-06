@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import {
   createEventAction,
   exportPhotosAction,
+  purgeEventAction,
   resetOperatorLinkAction,
   setFrameTitleAction,
 } from "@/app/admin/actions";
@@ -40,6 +41,11 @@ export function LiveAdminEvents({ events, email }: { events: AdminEvent[]; email
         return outcome;
       }}
       onExport={exportPhotosAction}
+      onPurge={async (eventId, confirmName) => {
+        const outcome = await purgeEventAction(eventId, confirmName);
+        router.refresh();
+        return outcome;
+      }}
       onSignOut={signOut}
     />
   );

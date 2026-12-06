@@ -10,6 +10,7 @@ import {
   setFrameTitle,
 } from "@/lib/admin/events";
 import { ExportResult, prepareExport } from "@/lib/admin/export";
+import { PurgeResult, purgeEvent } from "@/lib/admin/purge";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /** The session is checked on every action, not only when the page opens. */
@@ -45,4 +46,14 @@ export async function exportPhotosAction(
   const session = await adminSession();
   if (session.kind !== "admin") return { kind: "denied" };
   return prepareExport(createAdminClient(), session.user.id, eventId);
+}
+
+/** Irreversible: deletes the photos, prints, guests and settings of a closed event. */
+export async function purgeEventAction(
+  eventId: string,
+  confirmName: string,
+): Promise<PurgeResult | { kind: "denied" }> {
+  const session = await adminSession();
+  if (session.kind !== "admin") return { kind: "denied" };
+  return purgeEvent(createAdminClient(), session.user.id, eventId, confirmName);
 }

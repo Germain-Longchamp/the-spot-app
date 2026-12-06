@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AdminEvents } from "@/components/admin/admin-events";
+import type { PurgeOutcome } from "@/components/admin/event-purge";
 import type { ExportOutcome } from "@/components/admin/photo-export";
 import type { AdminEvent, CreateEventInput, FrameTitleResult } from "@/lib/admin/events";
 import { BAND, cleanLine } from "@/lib/print/layout";
@@ -17,6 +18,8 @@ const start: AdminEvent[] = [
     shortCode: "BQYJ8M",
     createdAt: "2026-11-04T10:00:00Z",
     frameTitle: null,
+    purging: false,
+    purgedAt: null,
   },
 ];
 
@@ -53,6 +56,44 @@ export function DevAdmin() {
   const [byKey] = useState(() => new Map<string, AdminEvent>());
   const [calls, setCalls] = useState(0);
   const [titles, setTitles] = useState<string[]>([]);
+  const [purges, setPurges] = useState(0);
+
+  // ?evenement=ferme | purge-inachevee | purge: the event in that state.
+  useEffect(() => {
+    const state = new URLSearchParams(window.location.search).get("evenement");
+    if (!state) return;
+    setEvents((list) =>
+      list.map((event) => ({
+        ...event,
+        open: false,
+        purging: state === "purge-inachevee",
+        purgedAt: state === "purge" ? "2027-07-20T10:00:00Z" : null,
+      })),
+    );
+  }, []);
+
+  /**
+   * As the server: the typed name must match. ?purge=interrompue: files left;
+   * ?purge=ouvert: the event was reopened meanwhile.
+   */
+  async function onPurge(eventId: string, confirmName: string): Promise<PurgeOutcome> {
+    setPurges((n) => n + 1);
+    const mode = new URLSearchParams(window.location.search).get("purge");
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    if (mode === "ouvert") return { kind: "open" };
+    const event = events.find((e) => e.id === eventId);
+    if (!event || confirmName.trim() !== event.name) return { kind: "wrong_name" };
+    if (mode === "interrompue") {
+      setEvents((list) => list.map((e) => (e.id === eventId ? { ...e, purging: true } : e)));
+      return { kind: "interrupted" };
+    }
+    setEvents((list) =>
+      list.map((e) =>
+        e.id === eventId ? { ...e, name: "Événement purgé", purging: false, purgedAt: new Date().toISOString() } : e,
+      ),
+    );
+    return { kind: "purged", report: { photos: 3, prints: 2, guests: 2, files: 5 } };
+  }
 
   /** As the server: cleaned, 30 characters at most, empty for the name. */
   async function onFrameTitle(_eventId: string, title: string): Promise<FrameTitleResult> {
@@ -83,6 +124,8 @@ export function DevAdmin() {
       shortCode: "MARI23",
       createdAt: new Date().toISOString(),
       frameTitle: null,
+      purging: false,
+      purgedAt: null,
     };
     byKey.set(input.creationKey, event);
     setEvents((list) => [event, ...list]);
@@ -94,6 +137,9 @@ export function DevAdmin() {
       <p data-testid="create-calls" className="sr-only">
         {calls}
       </p>
+      <p data-testid="purge-calls" className="sr-only">
+        {purges}
+      </p>
       <p data-testid="frame-title-calls" className="sr-only">
         {titles.join("|")}
       </p>
@@ -104,6 +150,7 @@ export function DevAdmin() {
         onReset={async () => ({ operatorPath: "/operateur/lien-op-nouveau" })}
         onFrameTitle={onFrameTitle}
         onExport={onExport}
+        onPurge={onPurge}
         onSignOut={() => undefined}
       />
     </>

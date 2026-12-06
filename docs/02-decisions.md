@@ -14,6 +14,7 @@
 | Export | Zip simple, un dossier par événement, tous les admins peuvent exporter |
 | Clôture | Seul l'Owner clôture |
 | Rétention | Environ 6 mois après clôture, suppression manuelle d'abord |
+| Purge (SCRUM-35) | Bouton dans `/admin`, événement fermé seulement, rappel d'export puis saisie du nom exact de l'événement. Photos, tirages, invités et réglages supprimés ; reste une ligne « Événement purgé » sans nom ni lien valide (ancien QR → message neutre) et la trace dans `admin_actions` avec le compte rendu. Une fois la purge commencée, l'événement ne se rouvre plus (Germain, 2026-12-06) |
 | Installation | Pas d'installation imposée ; expérience « page web » rassurante |
 | Stack | Next.js 14, Supabase (auth anonyme, Postgres + RLS, Storage, Realtime), agent Node.js sous PM2 |
 | Impression | Agent local sur l'ordinateur branché à l'imprimante, connexion sortante uniquement |
@@ -44,9 +45,8 @@
 | 8 | Création de l'événement de démo par script (sans écran) | SCRUM-14 | Germain |
 | 9 | Galerie cachée par défaut jusqu'à libération par l'organisateur | SCRUM-14, 32 | Germain |
 | 10 | Galerie à jour toute seule (SCRUM-54, sans bouton « Actualiser ») : interrogation toutes les 10 s, onglet visible seulement, plutôt que Supabase Realtime. Hypothèse en place, à confirmer | SCRUM-29, 54 | Germain |
-| 11 | La fermeture d'un événement est-elle réversible avant purge ? | SCRUM-32 | Germain |
+| 11 | La fermeture d'un événement est-elle réversible avant purge ? (en place : oui, jusqu'au début de la purge) | SCRUM-32 | Germain |
 | 12 | L'export contient-il aussi les photos non publiées ? Format des noms de fichiers ? Hypothèses en place (SCRUM-33, à confirmer) : toutes les photos envoyées sauf supprimées ; `001-14h32m05.jpg` (ordre d'arrivée, heure de Paris) dans un dossier `nom-evenement-date` | SCRUM-33 | Germain |
-| 13 | Purge par script ou par écran en v1 ; confirmation par saisie du nom de l'événement | SCRUM-35 | Germain |
 | 14 | Message d'information RGPD : simple information sans case à cocher ; texte validé juridiquement avant la démo | SCRUM-34 | Germain, avis juridique |
 | 15 | Web app sans installation vs support PWA (manifeste seul ou rien) | SCRUM-39 | Germain |
 | 16 | Hébergement de l'application web | SCRUM-39 | Germain |
