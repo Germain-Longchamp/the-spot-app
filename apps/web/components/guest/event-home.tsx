@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PhotoInfoLink, PhotoInfoNotice } from "@/components/guest/photo-info";
 import { ErrorMessage } from "@/components/ui/error-message";
 import {
   CameraIcon,
@@ -143,6 +144,9 @@ export function EventHome({
 
       {banner}
 
+      {/* Under the actions: read on the way, it never pushes them down (SCRUM-34). */}
+      <PhotoInfoNotice token={token} />
+
       <div className="flex-1" />
 
       {/* The one way to every photo, the guest's own included (SCRUM-63):
@@ -168,6 +172,8 @@ export function EventHome({
       </Link>
 
       {children}
+
+      <PhotoInfoLink token={token} />
     </main>
   );
 }
