@@ -37,6 +37,10 @@ export interface AdminEvent {
   createdAt: string;
   /** Line 1 of the print's band; null: the event's name (SCRUM-62). */
   frameTitle: string | null;
+  /** A purge was started but did not finish: it must be started again (SCRUM-35). */
+  purging: boolean;
+  /** When its data was deleted; only a bare row is left (SCRUM-35). */
+  purgedAt: string | null;
 }
 
 export type CreateEventResult =
@@ -53,9 +57,12 @@ interface EventRow {
   short_code: string;
   created_at: string;
   frame_title: string | null;
+  purge_started_at: string | null;
+  purged_at: string | null;
 }
 
-const COLUMNS = "id, name, event_date, status, access_token, short_code, created_at, frame_title";
+const COLUMNS =
+  "id, name, event_date, status, access_token, short_code, created_at, frame_title, purge_started_at, purged_at";
 
 function toAdminEvent(row: EventRow): AdminEvent {
   return {
@@ -67,6 +74,8 @@ function toAdminEvent(row: EventRow): AdminEvent {
     shortCode: row.short_code,
     createdAt: row.created_at,
     frameTitle: row.frame_title,
+    purging: row.purge_started_at !== null && row.purged_at === null,
+    purgedAt: row.purged_at,
   };
 }
 

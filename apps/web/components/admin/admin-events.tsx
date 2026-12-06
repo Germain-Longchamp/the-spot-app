@@ -1,12 +1,14 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { EventPurge, reportText, type PurgeOutcome } from "@/components/admin/event-purge";
 import { PhotoExport, type ExportOutcome } from "@/components/admin/photo-export";
 import { PrintPreview } from "@/components/guest/print-preview";
 import { GuestAccess } from "@/components/operator/guest-access";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Logo } from "@/components/ui/logo";
+import type { PurgeReport } from "@/lib/admin/purge";
 import type {
   AdminEvent,
   CreateEventInput,
@@ -26,6 +28,7 @@ interface Props {
   onReset: (eventId: string) => Promise<ResetOutcome>;
   onFrameTitle: (eventId: string, title: string) => Promise<FrameTitleOutcome>;
   onExport: (eventId: string) => Promise<ExportOutcome>;
+  onPurge: (eventId: string, confirmName: string) => Promise<PurgeOutcome>;
   onSignOut: () => void;
 }
 
@@ -48,6 +51,7 @@ export function AdminEvents({
   onReset,
   onFrameTitle,
   onExport,
+  onPurge,
   onSignOut,
 }: Props) {
   // The operator link is shown once, right after it is made.
@@ -104,6 +108,7 @@ export function AdminEvents({
                 }}
                 onFrameTitle={(title) => onFrameTitle(event.id, title)}
                 onExport={() => onExport(event.id)}
+                onPurge={(confirmName) => onPurge(event.id, confirmName)}
               />
             ))}
           </ul>
@@ -211,6 +216,7 @@ function EventItem({
   onReset,
   onFrameTitle,
   onExport,
+  onPurge,
 }: {
   event: AdminEvent;
   open: boolean;
@@ -219,7 +225,10 @@ function EventItem({
   onReset: () => Promise<string | null>;
   onFrameTitle: (title: string) => Promise<FrameTitleOutcome>;
   onExport: () => Promise<ExportOutcome>;
+  onPurge: (confirmName: string) => Promise<PurgeOutcome>;
 }) {
+  // Kept here: the page reloads the list after a purge, the report stays.
+  const [report, setReport] = useState<PurgeReport | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -250,13 +259,24 @@ function EventItem({
             event.open ? "bg-accent-soft" : "bg-background text-muted"
           }`}
         >
-          {event.open ? "Ouvert" : "Fermé"}
+          {event.purgedAt || report ? "Données supprimées" : event.open ? "Ouvert" : "Fermé"}
         </span>
       </button>
 
-      {operatorPath && <OperatorLink path={operatorPath} />}
+      {operatorPath && !event.purgedAt && !report && <OperatorLink path={operatorPath} />}
 
-      {open && (
+      {open && (event.purgedAt || report) && (
+        <div role="status" data-testid="purge-report" className="flex flex-col gap-1 text-sm">
+          {report && <p className="font-semibold">{reportText(report)}</p>}
+          <p className="text-muted">
+            Toutes les données de cet événement ont été supprimées
+            {event.purgedAt ? ` le ${formatDate(event.purgedAt.slice(0, 10))}` : ""}. Son QR code ne
+            mène plus à rien.
+          </p>
+        </div>
+      )}
+
+      {open && !event.purgedAt && !report && (
         <div className="flex flex-col gap-3">
           <GuestAccess accessPath={event.accessPath} shortCode={event.shortCode} eventOpen={event.open} />
 
@@ -287,6 +307,8 @@ function EventItem({
               {error}
             </p>
           )}
+
+          <EventPurge event={event} onPurge={onPurge} onPurged={setReport} />
         </div>
       )}
     </li>
