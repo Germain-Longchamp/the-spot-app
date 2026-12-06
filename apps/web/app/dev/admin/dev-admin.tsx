@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AdminEvents } from "@/components/admin/admin-events";
+import type { ExportOutcome } from "@/components/admin/photo-export";
 import type { AdminEvent, CreateEventInput, FrameTitleResult } from "@/lib/admin/events";
 import { BAND, cleanLine } from "@/lib/print/layout";
 import { validateEventInput } from "@/lib/admin/events-input";
@@ -18,6 +19,33 @@ const start: AdminEvent[] = [
     frameTitle: null,
   },
 ];
+
+/** A stand-in photo: its bytes say which one it is, the test reads them back. */
+const fakePhoto = (n: number) => `data:image/jpeg;base64,${btoa(`photo ${n}`)}`;
+
+/**
+ * As the server, chosen by ?export= in the address: three photos (default),
+ * "empty", "denied", or "missing" (the 2nd file is gone from Storage).
+ */
+async function onExport(): Promise<ExportOutcome> {
+  const mode = new URLSearchParams(window.location.search).get("export");
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  if (mode === "empty") return { kind: "empty" };
+  if (mode === "denied") return { kind: "denied" };
+  const folder = "salon-demo-2027-01-15";
+  return {
+    kind: "ready",
+    zipName: `${folder}.zip`,
+    files: [
+      { name: `${folder}/001-10h02m11.jpg`, url: fakePhoto(1) },
+      {
+        name: `${folder}/002-10h05m40.jpg`,
+        url: mode === "missing" ? "/dev/admin/introuvable.jpg" : fakePhoto(2),
+      },
+      { name: `${folder}/003-11h30m00.jpg`, url: fakePhoto(3) },
+    ],
+  };
+}
 
 /** Records what reached the "server", so tests can count creations. */
 export function DevAdmin() {
@@ -75,6 +103,7 @@ export function DevAdmin() {
         onCreate={onCreate}
         onReset={async () => ({ operatorPath: "/operateur/lien-op-nouveau" })}
         onFrameTitle={onFrameTitle}
+        onExport={onExport}
         onSignOut={() => undefined}
       />
     </>

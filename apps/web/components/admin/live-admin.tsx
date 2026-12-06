@@ -1,7 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createEventAction, resetOperatorLinkAction, setFrameTitleAction } from "@/app/admin/actions";
+import {
+  createEventAction,
+  exportPhotosAction,
+  resetOperatorLinkAction,
+  setFrameTitleAction,
+} from "@/app/admin/actions";
 import { AdminEvents } from "@/components/admin/admin-events";
 import { AdminDenied } from "@/components/admin/admin-login";
 import type { AdminEvent } from "@/lib/admin/events";
@@ -34,6 +39,7 @@ export function LiveAdminEvents({ events, email }: { events: AdminEvent[]; email
         router.refresh();
         return outcome;
       }}
+      onExport={exportPhotosAction}
       onSignOut={signOut}
     />
   );
