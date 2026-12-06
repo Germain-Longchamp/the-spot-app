@@ -9,6 +9,7 @@ import {
   resetOperatorLink,
   setFrameTitle,
 } from "@/lib/admin/events";
+import { ExportResult, prepareExport } from "@/lib/admin/export";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /** The session is checked on every action, not only when the page opens. */
@@ -35,4 +36,13 @@ export async function setFrameTitleAction(
   const session = await adminSession();
   if (session.kind !== "admin") return { kind: "denied" };
   return setFrameTitle(createAdminClient(), session.user.id, eventId, title);
+}
+
+/** The photo list and its short-lived links; the browser builds the zip. */
+export async function exportPhotosAction(
+  eventId: string,
+): Promise<ExportResult | { kind: "denied" }> {
+  const session = await adminSession();
+  if (session.kind !== "admin") return { kind: "denied" };
+  return prepareExport(createAdminClient(), session.user.id, eventId);
 }

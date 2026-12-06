@@ -45,7 +45,7 @@
 | 9 | Galerie cachée par défaut jusqu'à libération par l'organisateur | SCRUM-14, 32 | Germain |
 | 10 | Galerie à jour toute seule (SCRUM-54, sans bouton « Actualiser ») : interrogation toutes les 10 s, onglet visible seulement, plutôt que Supabase Realtime. Hypothèse en place, à confirmer | SCRUM-29, 54 | Germain |
 | 11 | La fermeture d'un événement est-elle réversible avant purge ? | SCRUM-32 | Germain |
-| 12 | L'export contient-il aussi les photos non publiées ? Format des noms de fichiers ? | SCRUM-33 | Germain |
+| 12 | L'export contient-il aussi les photos non publiées ? Format des noms de fichiers ? Hypothèses en place (SCRUM-33, à confirmer) : toutes les photos envoyées sauf supprimées ; `001-14h32m05.jpg` (ordre d'arrivée, heure de Paris) dans un dossier `nom-evenement-date` | SCRUM-33 | Germain |
 | 13 | Purge par script ou par écran en v1 ; confirmation par saisie du nom de l'événement | SCRUM-35 | Germain |
 | 14 | Message d'information RGPD : simple information sans case à cocher ; texte validé juridiquement avant la démo | SCRUM-34 | Germain, avis juridique |
 | 15 | Web app sans installation vs support PWA (manifeste seul ou rien) | SCRUM-39 | Germain |

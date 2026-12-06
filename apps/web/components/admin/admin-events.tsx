@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { PhotoExport, type ExportOutcome } from "@/components/admin/photo-export";
 import { PrintPreview } from "@/components/guest/print-preview";
 import { GuestAccess } from "@/components/operator/guest-access";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ interface Props {
   onCreate: (input: CreateEventInput) => Promise<CreateOutcome>;
   onReset: (eventId: string) => Promise<ResetOutcome>;
   onFrameTitle: (eventId: string, title: string) => Promise<FrameTitleOutcome>;
+  onExport: (eventId: string) => Promise<ExportOutcome>;
   onSignOut: () => void;
 }
 
@@ -39,7 +41,15 @@ const DENIED = "Votre session a expiré. Reconnectez-vous.";
 const FAILED = "L'action n'a pas abouti. Vérifiez le réseau, puis réessayez.";
 
 /** The team's events: create one, find its QR code, replace its operator link. */
-export function AdminEvents({ events, email, onCreate, onReset, onFrameTitle, onSignOut }: Props) {
+export function AdminEvents({
+  events,
+  email,
+  onCreate,
+  onReset,
+  onFrameTitle,
+  onExport,
+  onSignOut,
+}: Props) {
   // The operator link is shown once, right after it is made.
   const [fresh, setFresh] = useState<{ eventId: string; operatorPath: string } | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -93,6 +103,7 @@ export function AdminEvents({ events, email, onCreate, onReset, onFrameTitle, on
                   return outcome && "kind" in outcome ? DENIED : FAILED;
                 }}
                 onFrameTitle={(title) => onFrameTitle(event.id, title)}
+                onExport={() => onExport(event.id)}
               />
             ))}
           </ul>
@@ -199,6 +210,7 @@ function EventItem({
   operatorPath,
   onReset,
   onFrameTitle,
+  onExport,
 }: {
   event: AdminEvent;
   open: boolean;
@@ -206,6 +218,7 @@ function EventItem({
   operatorPath: string | null;
   onReset: () => Promise<string | null>;
   onFrameTitle: (title: string) => Promise<FrameTitleOutcome>;
+  onExport: () => Promise<ExportOutcome>;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -248,6 +261,8 @@ function EventItem({
           <GuestAccess accessPath={event.accessPath} shortCode={event.shortCode} eventOpen={event.open} />
 
           <FrameTitleForm event={event} onSave={onFrameTitle} />
+
+          <PhotoExport onExport={onExport} />
 
           {confirming ? (
             <div role="alertdialog" aria-label="Confirmer le nouveau lien" className="flex flex-col gap-2 rounded-xl bg-accent-soft p-3">
