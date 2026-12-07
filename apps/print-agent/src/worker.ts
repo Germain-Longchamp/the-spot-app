@@ -1,6 +1,6 @@
 import type { Logger } from "./logger";
 import type { CropZone, FrameText } from "./layout";
-import type { Printer, PrintOptions } from "./printer";
+import { canPrint, type PrinterState, type Printer, type PrintOptions } from "./printer";
 
 export type { Logger } from "./logger";
 
@@ -28,8 +28,11 @@ export interface JobStore {
   downloadImage(storagePath: string): Promise<Buffer>;
   /** Throws only when the answer did not reach us. Returns the server's answer. */
   report(job: ClaimedJob, status: JobReport, detail?: string): Promise<string>;
-  /** Signs of life for the agent and for the job it is working on, if any. */
-  heartbeat(job: ClaimedJob | null): Promise<void>;
+  /**
+   * Signs of life for the agent and for the job it is working on, if any,
+   * with the printer's state (SCRUM-26).
+   */
+  heartbeat(job: ClaimedJob | null, printer: PrinterState): Promise<void>;
 }
 
 export interface WorkerDeps {
@@ -47,6 +50,29 @@ export interface WorkerDeps {
   downloadAttempts: number;
   retryDelayMs: number;
   maxRetryDelayMs: number;
+  /** Longest wait for the printer's state: the sign of life never waits more. */
+  statusTimeoutMs?: number;
+}
+
+/** The printer's state, or "unknown" when it takes too long or fails. */
+export async function readPrinterState(deps: WorkerDeps): Promise<PrinterState> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<PrinterState>((resolve) => {
+    timer = setTimeout(
+      () => resolve({ state: "unknown", reason: "État de l'imprimante trop long à lire" }),
+      deps.statusTimeoutMs ?? 8000
+    );
+  });
+  try {
+    return await Promise.race([
+      deps.printer.status().catch(
+        (): PrinterState => ({ state: "unknown", reason: "État de l'imprimante illisible" })
+      ),
+      late,
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export type JobOutcome = "idle" | "done" | "failed" | "abandoned";
@@ -129,6 +155,9 @@ async function stillOwned(deps: WorkerDeps, job: ClaimedJob): Promise<boolean> {
 }
 
 export async function processNextJob(deps: WorkerDeps): Promise<JobOutcome> {
+  // A printer known to be out of order takes no job: the job stays in the
+  // queue, safe, and the team sees why on the panel (SCRUM-26).
+  if (!canPrint(await readPrinterState(deps))) return "idle";
   const job = await deps.store.claim();
   if (!job) return "idle";
   deps.log.info(`job ${job.jobId}: tentative ${job.attempt}`, {
@@ -203,7 +232,8 @@ export async function runHeartbeat(
 ): Promise<void> {
   while (!deps.shouldStop()) {
     try {
-      await deps.store.heartbeat(deps.activeJob.current);
+      const printer = await readPrinterState(deps);
+      await deps.store.heartbeat(deps.activeJob.current, printer);
     } catch {
       deps.log.error("signal de vie non transmis");
     }

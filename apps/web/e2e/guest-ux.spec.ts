@@ -380,14 +380,14 @@ for (const viewport of [
 
 /**
  * SCRUM-52 — Scenario: Imprimante déconnectée
- *   Then le message "L'imprimante n'est pas connectée pour le moment" est
+ *   Then le message "L'impression est momentanément indisponible" est
  *   visible au-dessus de "Imprimer"
  */
 test("imprimante déconnectée : le message est au-dessus de « Imprimer »", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await openReview(page, {}, PNG, { printerOnline: false });
 
-  const status = page.getByText("L'imprimante n'est pas connectée pour le moment");
+  const status = page.getByText("L'impression est momentanément indisponible");
   const print = page.getByRole("button", { name: "Imprimer", exact: true });
   await expect(status).toBeVisible();
   await inView(page, status);

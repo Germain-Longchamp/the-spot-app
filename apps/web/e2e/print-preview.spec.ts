@@ -234,7 +234,7 @@ test("imprimante hors ligne : le message entier reste lisible dans l'en-tête, s
   });
 
   const status = page.locator("header").getByTestId("printer-status");
-  await expect(status).toHaveText("L'imprimante n'est pas connectée pour le moment");
+  await expect(status).toHaveText("L'impression est momentanément indisponible");
   await expect(status).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: "Reprendre" })).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);

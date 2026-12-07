@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import { loadConfig } from "../../print-agent/src/config";
 import {
   Printer,
+  PrinterState,
   PrintResult,
   SimulatedPrinter,
 } from "../../print-agent/src/printer";
@@ -83,13 +84,15 @@ class DbStore implements JobStore {
     return answer.result;
   }
 
-  async heartbeat(job: ClaimedJob | null) {
+  async heartbeat(job: ClaimedJob | null, printer: PrinterState = { state: "ready" }) {
     await db.service(
       "record_agent_heartbeat",
       this.eventId,
       this.agentId,
       job?.jobId ?? null,
-      job?.attempt ?? null
+      job?.attempt ?? null,
+      printer.state,
+      printer.reason ?? null
     );
   }
 }
@@ -104,6 +107,9 @@ class CountingPrinter implements Printer {
   async print(image: Buffer) {
     this.calls.push(image);
     return this.behaviour();
+  }
+  async status(): Promise<PrinterState> {
+    return { state: "ready" };
   }
 }
 
@@ -531,7 +537,7 @@ test.describe("signal de vie", () => {
       new DbStore(fixture.eventId),
       new CountingPrinter()
     );
-    await restarted.store.heartbeat(restarted.activeJob.current);
+    await restarted.store.heartbeat(restarted.activeJob.current, { state: "ready" });
     await db.service("mark_stuck_jobs");
 
     expect((await jobRow(jobId)).status).toBe("STUCK");
@@ -690,8 +696,8 @@ test.describe("connexion à Supabase", () => {
     const { client, rpcCalls } = fakeClient({ rpc: { data: null, error: null } });
     const store = new SupabaseJobStore(client, config);
 
-    await store.heartbeat(job);
-    await store.heartbeat(null);
+    await store.heartbeat(job, { state: "ready" });
+    await store.heartbeat(null, { state: "error", reason: "Plus de papier" });
 
     expect(rpcCalls).toEqual([
       {
@@ -701,6 +707,8 @@ test.describe("connexion à Supabase", () => {
           p_agent_id: "a1",
           p_job_id: "j1",
           p_attempt: 2,
+          p_printer_state: "ready",
+          p_printer_reason: null,
         },
       },
       {
@@ -710,6 +718,8 @@ test.describe("connexion à Supabase", () => {
           p_agent_id: "a1",
           p_job_id: null,
           p_attempt: null,
+          p_printer_state: "error",
+          p_printer_reason: "Plus de papier",
         },
       },
     ]);

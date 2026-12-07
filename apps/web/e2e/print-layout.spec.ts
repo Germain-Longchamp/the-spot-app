@@ -145,7 +145,10 @@ test.describe("dans l'agent", () => {
     const printer = new SimulatedPrinter({ delayMs: 0, outcome: "success" });
     const deps: WorkerDeps = {
       store,
-      printer: { print: async (image, options) => (printed.push(image), printer.print()) },
+      printer: {
+        print: async (image, options) => (printed.push(image), printer.print()),
+        status: () => printer.status(),
+      },
       log: { info: () => {}, error: () => {} },
       sleep: async () => {},
       printOptions: { copies: 1 },

@@ -1,7 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { composePage } from "./compose";
 import { loadConfig } from "./config";
-import { SimulatedPrinter } from "./printer";
+import { CupsPrinter } from "./cups-printer";
+import { Printer, SimulatedPrinter } from "./printer";
 import { SupabaseJobStore, SupabaseLike } from "./supabase-store";
 import { AgentLogger, createLogger, ErrorSink, Logger } from "./logger";
 import { runAgent, runHeartbeat, WorkerDeps } from "./worker";
@@ -61,6 +62,18 @@ async function main() {
 
   log.info(`démarrage de ${config.agentId}`);
 
+  const printer: Printer = config.printerName
+    ? new CupsPrinter({ name: config.printerName, pageSize: config.pageSize })
+    : new SimulatedPrinter({
+        delayMs: config.simulatedDelayMs,
+        outcome: config.simulatedOutcome,
+      });
+  log.info(
+    config.printerName
+      ? `imprimante : ${config.printerName} (${config.pageSize})`
+      : "imprimante simulée (PRINTER_NAME absent)"
+  );
+
   const deps: WorkerDeps = {
       // The generated client types are wider than the few calls we make.
       store: new SupabaseJobStore(client as unknown as SupabaseLike, {
@@ -69,10 +82,7 @@ async function main() {
         bucket: config.bucket,
         downloadTimeoutMs: 10_000,
       }),
-      printer: new SimulatedPrinter({
-        delayMs: config.simulatedDelayMs,
-        outcome: config.simulatedOutcome,
-      }),
+      printer,
       log: agentLog,
       sleep,
       printOptions: { copies: 1 },

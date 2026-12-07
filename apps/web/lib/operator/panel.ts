@@ -32,9 +32,36 @@ export interface PanelSnapshot {
   galleryEnabled: boolean;
   galleryVisible: boolean;
   printerOnline: boolean;
+  /** Why the printer is or is not ready (SCRUM-26), for the team only. */
+  printer?: PrinterDetail;
   jobs: PanelJob[];
   /** Published photos, newest first, for the team to remove if needed. */
   gallery: GalleryItem[];
+}
+
+export interface PrinterDetail {
+  agent: "online" | "offline";
+  printer: "ready" | "unplugged" | "stopped" | "error" | "unknown" | null;
+  reason: string | null;
+}
+
+/** The team's sentence: the cause, never a raw state (SCRUM-26). */
+export function operatorPrinterText(online: boolean, detail?: PrinterDetail): string {
+  if (!detail || detail.agent === "offline") {
+    return online ? "L'imprimante est prête" : "L'ordinateur d'impression ne répond plus";
+  }
+  switch (detail.printer) {
+    case "unplugged":
+      return detail.reason ?? "Imprimante débranchée ou éteinte";
+    case "stopped":
+      return detail.reason ?? "Imprimante en pause sur l'ordinateur";
+    case "error":
+      return detail.reason ?? "Erreur signalée par l'imprimante";
+    case "unknown":
+      return "Ordinateur connecté, état de l'imprimante inconnu";
+    default:
+      return "L'imprimante est prête";
+  }
 }
 
 const MAX_JOBS = 500;
@@ -117,7 +144,7 @@ export async function loadSnapshot(
   client: SupabaseClient,
   eventId: string,
 ): Promise<PanelSnapshot> {
-  const [event, jobs, printer, gallery] = await Promise.all([
+  const [event, jobs, printer, gallery, detail] = await Promise.all([
     client
       .from("events")
       .select(
@@ -142,6 +169,7 @@ export async function loadSnapshot(
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .limit(MAX_GALLERY),
+    client.rpc("get_printer_detail", { p_event_id: eventId }),
   ]);
 
   if (event.error) throw new Error(event.error.message);
@@ -173,6 +201,8 @@ export async function loadSnapshot(
     galleryEnabled: event.data.gallery_enabled,
     galleryVisible: event.data.gallery_visible,
     printerOnline: printer.data === true,
+    // The detail only adds words: unread, the panel falls back to online/offline.
+    printer: detail.error ? undefined : (detail.data as PrinterDetail),
     jobs: await withThumbnails(client, sorted, rows),
     gallery: await galleryItems(client, gallery.data ?? []),
   };

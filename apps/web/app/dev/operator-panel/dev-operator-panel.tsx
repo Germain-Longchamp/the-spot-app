@@ -42,7 +42,17 @@ function Panel() {
     eventOpen: !params.has("closed"),
     galleryEnabled: true,
     galleryVisible: params.has("gallery"),
-    printerOnline: !params.has("offline"),
+    printerOnline: !params.has("offline") && !params.has("printer"),
+    // ?printer=unplugged|error|stopped: the agent is alive, the printer is not ready.
+    printer: params.has("offline")
+      ? { agent: "offline", printer: null, reason: null }
+      : params.has("printer")
+        ? {
+            agent: "online",
+            printer: params.get("printer") as "unplugged" | "error" | "stopped",
+            reason: params.get("printer") === "error" ? "Plus de papier" : null,
+          }
+        : { agent: "online", printer: "ready", reason: null },
     // With automatic printing, every waiting request has its green light.
     jobs: params.has("empty")
       ? []

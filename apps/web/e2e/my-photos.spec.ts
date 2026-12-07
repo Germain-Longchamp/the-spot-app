@@ -301,7 +301,7 @@ test("imprimante hors ligne : visible sur « Vos tirages »", async ({ page }) =
   await banner(page).click();
 
   await expect(page.getByTestId("printer-status")).toContainText(
-    "L'imprimante n'est pas connectée pour le moment"
+    "L'impression est momentanément indisponible"
   );
 });
 

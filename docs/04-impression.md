@@ -124,12 +124,23 @@ L'agent exige Node 22 : il plante au démarrage sous Node 20. Il interroge Supab
 
 Aucun statut brut n'est jamais affiché. En v2, le texte de position deviendra « N photos avant la vôtre ».
 
-## Imprimante réelle (SCRUM-26) — informations partielles
+## Imprimante réelle (SCRUM-26)
 
-Connu au 2026-11-12 (Germain) : très probablement une **DNP DS620** (à confirmer), **toujours du 10 × 15** (pas de 5 × 15 ni d'autre découpe), ordinateur du salon **probablement un Mac**.
+Testée le 2026-12-07 sur le Mac de Germain (macOS 14.8) : **DNP DS620** en **USB direct**, pilote DNP **5.2.7** (macOS 11 à 15, dnpphoto.eu). Nom CUPS : `Dai_Nippon_Printing_DP_DS620`.
 
-Encore à obtenir : confirmation du modèle, connexion (USB a priori), brillant ou mat, consommables et coût par tirage, retour d'état disponible via le pilote (fin d'impression, papier ou ruban épuisé, bourrage), accès à l'imprimante pour des essais avant le salon.
+**Impression.** `CupsPrinter` (`apps/print-agent/src/cups-printer.ts`) envoie la page composée par `lp -d <nom> -n 1 -o PageSize=dnp6x4 -o fit-to-page`, puis suit le travail avec `lpstat -W not-completed` jusqu'à sa fin. La page reste **debout** (`PRINT_PAGE_LANDSCAPE` absent) : le pilote la tourne lui-même, tirage vérifié (sens, bords, bande). Réglages du pilote laissés par défaut : brillant, découpe normale, 300 dpi. Si l'imprimante tombe en erreur, est débranchée ou ne répond pas dans les 2 minutes, le travail est **annulé dans CUPS** (il ne doit pas sortir plus tard, après un « Réessayer ») et le job passe en `FAILED` avec le motif.
 
-Principe d'intégration : préparer une image au bon format, puis la passer au pilote via la file d'impression du système, **CUPS** (`lp` pour envoyer, `lpstat` pour suivre ; décision du 2026-11-12). CUPS est le service d'impression de macOS comme de Linux : le même code servira sur le Mac du salon puis, plus tard, sur un éventuel boîtier Raspberry Pi (voir `02-decisions.md`, v2). Sur le Mac : installer le pilote DNP de la DS620. Le cadre et le numéro de la v2 se feront par composition d'image dans notre code, sans dépendre de l'imprimante.
+**État de l'imprimante**, lu à chaque signal de vie (15 s) et avant chaque prise de job, avec un délai court (8 s au plus, sinon « inconnu ») :
 
-Le **spike** à réaliser dès que possible : photo envoyée depuis un téléphone → job → agent → tirage sur le matériel réel, avec le statut visible. Mesurer le débit réel sur une série d'au moins dix tirages (l'estimation d'environ 1 min 30 par tirage est à vérifier).
+| Lecture | État | Phrase pour l'équipe |
+|---|---|---|
+| absente de `lpinfo --include-schemes usb -v` | `unplugged` | Imprimante débranchée ou éteinte |
+| `printer-state-reasons` en `-error` (`lpoptions -p`) | `error` | Plus de papier, Papier coincé, Ruban épuisé, Trappe ouverte… |
+| `printer-state=5` ou travaux refusés | `stopped` | Imprimante en pause sur l'ordinateur |
+| lecture impossible | `unknown` | Ordinateur connecté, état de l'imprimante inconnu (n'empêche pas d'imprimer) |
+
+Constaté sur le matériel : débrancher l'USB ou éteindre l'imprimante est vu en moins de 10 s, et le retour à « prête » aussi vite (quelques allers-retours pendant que la prise se fait). Le Mac ne distingue pas « éteinte » de « débranchée ». Une trappe ouverte au repos **ne remonte pas** : le pilote ne signale papier, ruban et trappe qu'en cours d'impression, où l'agent les traite.
+
+L'état part avec le signal de vie (`record_agent_heartbeat` à 6 arguments ; la version à 4 reste pour un agent pas à jour) et se stocke dans `agent_heartbeats.printer_state` / `printer_reason`. `get_printer_status` n'est vrai que si un agent a parlé depuis moins de 60 s **et** que son imprimante est prête ou d'état inconnu ; le bouton « Lancer » suit la même règle. `get_printer_detail` (serveur seulement) donne la cause au panneau opérateur. Une imprimante hors service ne prend aucun job : il reste en file, intact.
+
+**Débit mesuré** : 5 tirages depuis l'application, **12,2 s en moyenne** du feu vert au compte rendu (11,1 à 14,9 s), soit environ 5 tirages par minute. Chaque demande a donné exactement un tirage.

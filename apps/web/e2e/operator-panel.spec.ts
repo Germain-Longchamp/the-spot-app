@@ -356,7 +356,7 @@ test.describe("actions", () => {
 
     expect(await say("started")).toBe("Impression lancée.");
     expect(await say("busy")).toContain("déjà en cours");
-    expect(await say("agent_offline")).toContain("pas connectée");
+    expect(await say("agent_offline")).toContain("pas prête");
     expect(await say("paused")).toContain("en pause");
   });
 

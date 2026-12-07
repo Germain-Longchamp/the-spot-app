@@ -12,8 +12,15 @@ export interface AgentConfig {
   simulatedOutcome: "success" | "failure";
   /** Folder of the local log file, kept on the salon computer. */
   logDir: string;
-  /** The printer driver takes the page lying down (to set with SCRUM-26). */
+  /**
+   * The page is turned a quarter before printing. Off for the DS620 with the
+   * DNP driver: tested on 2026-12-07, the portrait page prints right.
+   */
   pageLandscape: boolean;
+  /** The printer's name in CUPS (SCRUM-26); unset: the simulated printer. */
+  printerName: string | null;
+  /** The driver's paper size for a 10 × 15 print. */
+  pageSize: string;
 }
 
 type Env = Record<string, string | undefined>;
@@ -40,5 +47,7 @@ export function loadConfig(env: Env): AgentConfig {
       env.SIMULATED_PRINTER_OUTCOME === "failure" ? "failure" : "success",
     logDir: env.LOG_DIR || "logs",
     pageLandscape: env.PRINT_PAGE_LANDSCAPE === "true",
+    printerName: env.PRINTER_NAME?.trim() || null,
+    pageSize: env.PRINT_PAGE_SIZE?.trim() || "dnp6x4",
   };
 }

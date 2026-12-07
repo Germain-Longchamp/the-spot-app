@@ -41,7 +41,7 @@ test("imprimante hors ligne", async ({ page }) => {
   await page.goto("/dev/print-button");
 
   await expect(indicator(page)).toHaveText(
-    "L'imprimante n'est pas connectée pour le moment"
+    "L'impression est momentanément indisponible"
   );
   await expect(indicator(page).locator("span")).toHaveClass(/bg-danger/);
 });

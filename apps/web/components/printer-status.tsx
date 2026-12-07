@@ -13,8 +13,10 @@ const FAILURES_BEFORE_UNKNOWN = 3;
 const display: Record<State, { text: string; dot: string }> = {
   checking: { text: "Vérification de l'imprimante…", dot: "bg-muted" },
   online: { text: "L'imprimante est connectée", dot: "bg-success" },
+  // The guest needs no cause (SCRUM-26): computer silent, printer unplugged,
+  // out of paper... The team reads the cause on its panel.
   offline: {
-    text: "L'imprimante n'est pas connectée pour le moment",
+    text: "L'impression est momentanément indisponible",
     dot: "bg-danger",
   },
   unknown: {
@@ -23,8 +25,18 @@ const display: Record<State, { text: string; dot: string }> = {
   },
 };
 
-export function PrinterStatusView({ state, compact = false }: { state: State; compact?: boolean }) {
-  const { text, dot } = display[state];
+export function PrinterStatusView({
+  state,
+  compact = false,
+  text: override,
+}: {
+  state: State;
+  compact?: boolean;
+  /** The operator's precise sentence, in place of the guest's (SCRUM-26). */
+  text?: string;
+}) {
+  const { text: guestText, dot } = display[state];
+  const text = override ?? guestText;
 
   return (
     <p

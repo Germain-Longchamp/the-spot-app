@@ -14,7 +14,7 @@ const messages: Record<string, string> = {
   busy: "Une impression est déjà en cours. Attendez sa fin pour lancer la suivante.",
   paused: "Les impressions sont en pause. Reprenez-les pour lancer celle-ci.",
   agent_offline:
-    "L'imprimante n'est pas connectée : impossible de lancer cette impression.",
+    "L'imprimante n'est pas prête : impossible de lancer cette impression. La cause est indiquée en haut du panneau.",
   not_pending: "Cette demande a déjà été traitée.",
   refused: "Cette action n'est plus possible : la demande a changé d'état.",
   not_found: "Cette demande est introuvable.",
