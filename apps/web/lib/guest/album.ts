@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { PrintJobStatus } from "@/lib/print/job-status";
+import { guestStatusLabel, type PrintJobStatus } from "@/lib/print/job-status";
 import type { CropZone, FrameText } from "@/lib/print/layout";
 
 export interface AlbumItem {
@@ -26,6 +26,8 @@ export interface AlbumPrint {
    * still waiting; null otherwise, or when the count could not be read.
    */
   ahead: number | null;
+  /** Green light given, by the team or automatically (SCRUM-71). */
+  authorized?: boolean;
   /** The texts printed under the photo (SCRUM-61), as asked with the print. */
   frame?: FrameText | null;
 }
@@ -54,6 +56,16 @@ const rank = (item: AlbumItem): number => {
 export function queueText(ahead: number): string {
   if (ahead <= 0) return "C'est la prochaine";
   return ahead === 1 ? "1 photo avant la vôtre" : `${ahead} photos avant la vôtre`;
+}
+
+/**
+ * What a waiting request means for the guest: its place in the queue when it
+ * could be read, otherwise "waiting for the team", or only "in the queue" once
+ * it has its green light (SCRUM-71).
+ */
+export function waitingText(print: Pick<AlbumPrint, "ahead" | "authorized">): string {
+  if (print.ahead !== null) return queueText(print.ahead);
+  return guestStatusLabel("PENDING", print.authorized === true);
 }
 
 /** "1 prêt · 2 en attente": what the guest's prints are doing, in one line. */
@@ -130,7 +142,7 @@ export async function loadAlbum(
         .order("created_at", { ascending: false }),
       supabase
         .from("print_jobs")
-        .select("photo_id, status, created_at, frame_line1, frame_line2")
+        .select("photo_id, status, created_at, authorized_at, frame_line1, frame_line2")
         .eq("event_id", eventId)
         .order("created_at", { ascending: false }),
     ]);
@@ -144,6 +156,7 @@ export async function loadAlbum(
           status: job.status,
           createdAt: job.created_at,
           ahead: null,
+          authorized: Boolean(job.authorized_at),
           frame: frameOf(job.frame_line1, job.frame_line2),
         });
       }

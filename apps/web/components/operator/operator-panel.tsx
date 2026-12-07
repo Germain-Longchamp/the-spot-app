@@ -62,6 +62,11 @@ export function OperatorPanel({ snapshot, onAction }: Props) {
             photo ni imprimer.
           </Banner>
         )}
+        {snapshot.autoPrint && (
+          <Banner tone="brand">
+            Impression automatique : les photos partent sans validation.
+          </Banner>
+        )}
         {snapshot.paused && (
           <Banner tone="danger">
             Impressions en pause : les invités ne peuvent plus en demander.

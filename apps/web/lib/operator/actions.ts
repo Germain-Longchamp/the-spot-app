@@ -6,6 +6,7 @@ export type OperatorAction =
   | { type: "delete_photo"; photoId: string }
   | { type: "gallery"; enabled: boolean; visible: boolean }
   | { type: "print_limit"; limit: number | null }
+  | { type: "auto_print"; enabled: boolean }
   | { type: "close" | "reopen" };
 
 const messages: Record<string, string> = {
@@ -40,11 +41,26 @@ const applied: Record<OperatorAction["type"], string> = {
   delete_photo: deletion.applied,
   gallery: "Les réglages de la galerie sont enregistrés.",
   print_limit: "La limite d'impressions est enregistrée.",
+  auto_print: "",
   close: "L'événement est fermé : plus de nouvelles photos ni d'impressions.",
   reopen: "L'événement est rouvert.",
 };
 
 const failure = "L'action n'a pas abouti. Réessayez dans un instant.";
+
+/** What the switch did, including the requests it sent to the printer. */
+export function autoPrintMessage(enabled: boolean, authorized: number): string {
+  if (!enabled) {
+    return "Validation de chaque tirage : les nouvelles demandes attendent votre feu vert.";
+  }
+  const sent =
+    authorized === 0
+      ? ""
+      : authorized === 1
+        ? " La demande en attente part à l'impression."
+        : ` Les ${authorized} demandes en attente partent à l'impression.`;
+  return `Impression automatique : les tirages partent sans validation.${sent}`;
+}
 
 function call(
   eventId: string,
@@ -86,6 +102,11 @@ function call(
         fn: "set_print_limit",
         args: { p_event_id: eventId, p_limit: action.limit },
       };
+    case "auto_print":
+      return {
+        fn: "set_auto_print",
+        args: { p_event_id: eventId, p_enabled: action.enabled },
+      };
     case "close":
     case "reopen":
       return {
@@ -109,7 +130,11 @@ export async function runOperatorAction(
     const { data, error } = await client.rpc(fn, args);
     if (error) return failure;
     const result = data?.result as string;
-    if (result === "applied") return applied[action.type];
+    if (result === "applied") {
+      return action.type === "auto_print"
+        ? autoPrintMessage(action.enabled, Number(data?.authorized ?? 0))
+        : applied[action.type];
+    }
     return messages[result] ?? failure;
   } catch {
     return failure;

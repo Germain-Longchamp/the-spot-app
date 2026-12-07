@@ -52,6 +52,16 @@ Pas de file automatisée. Règles :
 
 L'opérateur valide chaque job : « Lancer » pose un horodatage d'autorisation, que l'agent exige avant de prendre le job (SCRUM-25). « Réessayer » relance directement, sans second geste.
 
+### Impression automatique (SCRUM-71)
+
+Le panneau opérateur propose deux modes, stockés dans `events.auto_print` :
+- **Validation de chaque tirage** (par défaut) : le fonctionnement ci-dessus ;
+- **Impression automatique** : un déclencheur sur `print_jobs` pose l'horodatage d'autorisation dès la création de la demande. L'agent prend les demandes une à une, dans l'ordre d'arrivée, sous le même verrou.
+
+`set_auto_print` (réservée au serveur, après vérification du lien opérateur) change le mode et laisse une trace (`auto_print_on` / `auto_print_off`). Passer en automatique autorise les demandes déjà en attente ; repasser en validation garde les autorisations déjà données. La pause, la limite d'impressions, l'idempotence et le passage en `STUCK` restent identiques. Une demande autorisée reste annulable tant qu'elle n'a pas commencé.
+
+Côté invité, une demande autorisée affiche « Dans la file d'impression » (ou sa place dans la file), jamais « En attente de validation ».
+
 ## Quota
 
 - Le quota s'applique à **l'événement**, pas à l'invité : sans valeur renseignée, pas de limite

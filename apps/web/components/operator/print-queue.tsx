@@ -54,6 +54,12 @@ export function PrintQueue({ snapshot, disabled, onAction }: Props) {
         />
       </dl>
 
+      <AutoPrintSwitch
+        enabled={snapshot.autoPrint}
+        disabled={disabled}
+        onAction={onAction}
+      />
+
       <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="min-w-0">
           {snapshot.paused
@@ -127,6 +133,60 @@ export function PrintQueue({ snapshot, disabled, onAction }: Props) {
   );
 }
 
+/**
+ * SCRUM-71: validation of each print, or automatic printing. Two plain
+ * choices rather than a bare switch: the team reads what happens either way.
+ */
+function AutoPrintSwitch({
+  enabled,
+  disabled,
+  onAction,
+}: {
+  enabled: boolean;
+  disabled: boolean;
+  onAction: (action: OperatorAction) => void;
+}) {
+  const choices = [
+    { auto: false, label: "Validation de chaque tirage" },
+    { auto: true, label: "Impression automatique" },
+  ];
+  return (
+    <Card className="flex flex-col gap-3">
+      <div
+        role="radiogroup"
+        aria-label="Mode d'impression"
+        className="grid grid-cols-1 gap-1 rounded-2xl bg-background p-1 sm:grid-cols-2"
+      >
+        {choices.map(({ auto, label }) => {
+          const selected = auto === enabled;
+          return (
+            <button
+              key={label}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              disabled={disabled}
+              onClick={() => {
+                if (!selected) onAction({ type: "auto_print", enabled: auto });
+              }}
+              className={`min-h-11 rounded-xl px-3 font-semibold disabled:opacity-60 ${
+                selected ? "bg-accent text-on-accent" : "text-foreground hover:bg-accent-soft"
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+      <p data-testid="auto-print-help" className="text-sm">
+        {enabled
+          ? "Les photos partent à l'impression dès la demande, sans être vues par l'équipe. Vous pouvez encore annuler une demande tant qu'elle n'a pas commencé."
+          : "Chaque demande attend que vous la lanciez."}
+      </p>
+    </Card>
+  );
+}
+
 function Counter({
   label,
   value,
@@ -179,7 +239,8 @@ function JobRow({
 }) {
   const canStart = job.status === "PENDING" && !job.authorized;
   const canRetry = job.status === "STUCK" || job.status === "FAILED";
-  const canCancel = canStart || canRetry;
+  // A request with its green light can still be cancelled until it starts.
+  const canCancel = job.status === "PENDING" || canRetry;
   const problem = canRetry;
   const past = job.status === "DONE" || job.status === "CANCELLED";
 
@@ -219,7 +280,7 @@ function JobRow({
         <p className={`font-semibold ${problem ? "text-danger" : ""}`}>
           {position === 1 && canStart
             ? "Prochaine à imprimer"
-            : operatorStatusLabel(job)}
+            : operatorStatusLabel(job, position)}
         </p>
         {job.frameText && (
           <p data-testid="job-frame-text" className="break-words text-sm font-semibold">

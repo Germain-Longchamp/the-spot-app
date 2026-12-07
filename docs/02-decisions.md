@@ -10,6 +10,7 @@
 | Quota et échecs | Un échec reste compté, une annulation rend l'impression |
 | Accès opérateur | Lien secret, seul le hash est stocké |
 | Validation des impressions | L'opérateur lance chaque job ; « Réessayer » relance directement |
+| Impression automatique (SCRUM-71) | Au choix de l'opérateur, dans son panneau : « Validation de chaque tirage » (par défaut pour un nouvel événement) ou « Impression automatique », où chaque demande reçoit le feu vert dès sa création. Les photos partent alors sans être vues : risque accepté par Germain (2026-12-07). Verrou, ordre d'arrivée, pause, limite et STUCK inchangés ; une demande reste annulable tant qu'elle n'a pas commencé |
 | Galerie | Suppression d'une photo par un administrateur, pas de modération préalable |
 | Export | Zip simple, un dossier par événement, tous les admins peuvent exporter |
 | Clôture | Seul l'Owner clôture |
@@ -64,6 +65,6 @@
 
 ## Hors périmètre actuel (v2)
 
-File d'attente automatique et estimation du temps, numéro unique sur la photo ou le cadre, comptes utilisateurs, rejoindre par code, gestion de plusieurs administrateurs, rétention automatique, écran « TV près de l'imprimante ».
+Estimation du temps d'attente, numéro unique sur la photo ou le cadre, comptes utilisateurs, rejoindre par code, gestion de plusieurs administrateurs, rétention automatique, écran « TV près de l'imprimante ».
 
 **Piste « boîtier d'impression » (après le salon, Germain, 2026-11-12)** : remplacer le Mac par un Raspberry Pi branché en USB à l'imprimante, préconfiguré (« on l'allume, l'imprimante apparaît connectée »). L'agent (Node.js, connexion sortante seulement) et CUPS tournent tels quels sous Linux ; le pilote viendrait de Gutenprint (prise en charge de la DS620 et retour d'état à vérifier en premier). À prévoir : connexion 4G/5G dédiée, stockage résistant aux coupures, rattachement à un événement sans clavier, mises à jour à distance sans port entrant, clé limitée à l'agent à la place de la clé serveur. Premier pas : un essai d'une demi-journée Pi + Gutenprint + DS620.
