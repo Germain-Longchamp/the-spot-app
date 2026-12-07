@@ -283,7 +283,7 @@ test.describe("écran « Votre photo »", () => {
       buffer: await stripes(800, 1000, [[200, 120, 90]]),
     });
     await page.getByTestId("frame-text-edit").click();
-    await expect(page.getByText("L'imprimante n'est pas connectée pour le moment")).toBeInViewport();
+    await expect(page.getByText("L'impression est momentanément indisponible")).toBeInViewport();
   });
 });
 

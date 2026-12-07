@@ -1,4 +1,5 @@
 import type { CropZone, FrameText } from "./layout";
+import type { PrinterState } from "./printer";
 import {
   ClaimedJob,
   ImageUnavailableError,
@@ -146,12 +147,14 @@ export class SupabaseJobStore implements JobStore {
     return String(data?.result);
   }
 
-  async heartbeat(job: ClaimedJob | null): Promise<void> {
+  async heartbeat(job: ClaimedJob | null, printer: PrinterState): Promise<void> {
     const { error } = await this.client.rpc("record_agent_heartbeat", {
       p_event_id: this.config.eventId,
       p_agent_id: this.config.agentId,
       p_job_id: job?.jobId ?? null,
       p_attempt: job?.attempt ?? null,
+      p_printer_state: printer.state,
+      p_printer_reason: printer.reason ?? null,
     });
     if (error) throw new Error(error.message);
   }

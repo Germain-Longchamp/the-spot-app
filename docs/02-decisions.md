@@ -29,7 +29,8 @@
 | Galerie : deux réglages | `gallery_enabled` : l'événement a une galerie, l'invité peut publier ; `gallery_visible` : la galerie est ouverte et consultable. Une photo publiée galerie fermée apparaît à l'ouverture (SCRUM-28, à confirmer par Germain) |
 | Une seule entrée « Galerie » | Plus de « Mes photos » : la Galerie montre les photos partagées (galerie ouverte) et toutes celles de l'invité ; une photo non partagée n'est visible que de son auteur, marquée « Non partagée ». Case « Ajouter à la galerie » **cochée par défaut**, décochable (Germain, 2026-11-11, SCRUM-63) |
 | Photo en grand | Une seule visionneuse pour toutes les photos ; sur les photos de l'invité, l'état d'impression en pastille vers « Vos tirages », sans suivi en étapes ; le retour du téléphone ramène à la grille (Germain, 2026-11-12, SCRUM-55) |
-| Format des tirages | Toujours du 10 × 15, jamais de 5 × 15 ni d'autre découpe. Imprimante très probablement une DNP DS620, à confirmer (Germain, 2026-11-12, SCRUM-26) |
+| Format des tirages | Toujours du 10 × 15, jamais de 5 × 15 ni d'autre découpe (Germain, 2026-11-12) |
+| Imprimante (SCRUM-26) | DNP DS620 reçue et testée le 2026-12-07 : USB direct, pilote DNP 5.2.7, CUPS, page debout, environ 12 s par tirage. L'équipe voit la cause d'une indisponibilité (débranchée ou éteinte, erreur, pause), l'invité « L'impression est momentanément indisponible » |
 | Mise en page des tirages (v1) | Un seul format, façon Polaroid : 10 × 15 en hauteur, bords blancs de 1 cm en haut et sur les côtés, photo 8 × 10 cm (4:5, verticale), bande blanche de 4 cm en bas (vide en v1, textes plus tard). Recadrer pour remplir, viseur toujours vertical ; moins adapté aux photos de groupe, d'autres formats plus tard (Germain, 2026-11-12, SCRUM-65). **Agrandie le 2026-11-13 (SCRUM-66)** : photo de 88 × 110 mm, bords de 6,8 mm en haut et sur les côtés, bande de 35,6 mm. **Bande (SCRUM-60)** : maquette d'Alison mise à l'échelle, ligne 1 = texte du cadre de l'événement réglé dans `/admin` (par défaut son nom, SCRUM-62 ; réservé à l'admin, pas au panneau opérateur ; 30 caractères ; figé à la demande d'impression), police Inter embarquée dans l'agent |
 | Enregistrer les photos de la galerie | Oui : tout invité peut télécharger les photos de la galerie ouverte (Germain, 2026-11-11, SCRUM-59) |
 | Suppression d'une photo (équipe) | Depuis le panneau opérateur, après confirmation : la photo quitte la galerie de tous, ses fichiers sont effacés, l'enregistrement reste (historique des impressions) et l'action est tracée. Refusée tant qu'une impression de la photo est en attente ou à vérifier (SCRUM-30, à confirmer par Germain) |
@@ -41,7 +42,7 @@
 
 | # | Question | Story concernée | Qui répond |
 |---|---|---|---|
-| 1 | Confirmation du modèle (DNP DS620 très probable, 2026-11-12), connexion, système de l'ordinateur du salon (Mac probable), brillant ou mat, consommables et coût par tirage, retour d'état du pilote. Format tranché : toujours du 10 × 15 | SCRUM-26, 42 | La personne qui fournit l'imprimante |
+| 1 | Brillant (réglage par défaut du pilote) ou mat, consommables et coût par tirage, Mac du salon = Mac de Germain ? Modèle, connexion et retour d'état tranchés le 2026-12-07 (DS620, USB, CUPS) | SCRUM-26, 42 | Germain |
 | 6 | Un invité peut-il retirer lui-même ses photos de la galerie, ou partager après coup une photo gardée pour lui ? (L'enregistrement est tranché, voir plus haut.) | SCRUM-28, 29, 63 | Germain |
 | 7 | Photo originale conservée, ou seulement l'image compressée ; dimensions cibles | SCRUM-17, 18, 20 | Germain, selon le format d'impression |
 | 8 | Création de l'événement de démo par script (sans écran) | SCRUM-14 | Germain |

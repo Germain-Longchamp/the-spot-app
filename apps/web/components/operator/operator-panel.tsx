@@ -8,7 +8,7 @@ import { PrinterStatusView } from "@/components/printer-status";
 import { AlertIcon, GalleryIcon, PrinterIcon, SlidersIcon } from "@/components/ui/icons";
 import { Logo } from "@/components/ui/logo";
 import type { OperatorAction } from "@/lib/operator/actions";
-import { panelCounts, PanelSnapshot } from "@/lib/operator/panel";
+import { operatorPrinterText, panelCounts, PanelSnapshot } from "@/lib/operator/panel";
 
 interface Props {
   snapshot: PanelSnapshot;
@@ -54,6 +54,7 @@ export function OperatorPanel({ snapshot, onAction }: Props) {
       <div className="sticky top-0 z-10 flex flex-col gap-2 bg-background/95 px-4 pb-3 pt-3 backdrop-blur">
         <PrinterStatusView
           state={snapshot.printerOnline ? "online" : "offline"}
+          text={operatorPrinterText(snapshot.printerOnline, snapshot.printer)}
         />
 
         {!snapshot.eventOpen && (

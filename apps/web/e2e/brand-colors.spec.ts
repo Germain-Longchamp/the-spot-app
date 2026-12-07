@@ -212,7 +212,7 @@ test("imprimante hors ligne : texte et couleur d'état distincte de la marque", 
   await page.goto("/dev/ui");
 
   const status = page.locator('[data-testid="printer-status"][data-state="offline"]');
-  await expect(status).toHaveText("L'imprimante n'est pas connectée pour le moment");
+  await expect(status).toHaveText("L'impression est momentanément indisponible");
 
   const dot = status.locator("span");
   await expect(dot).toHaveCSS("background-color", rgb(colors.danger));
