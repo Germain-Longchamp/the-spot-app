@@ -15,8 +15,8 @@ const READY: Facts = {
   printer: { state: "ready" },
   agentProcess: "online",
   heartbeat: "online",
-  bootStart: true,
-  sleep: { system: 0, display: 0, disk: 0 },
+  sleep: { system: 1, display: 10, disk: 10 },
+  keptAwake: true,
   power: "ac",
   autoUpdates: false,
 };
@@ -59,7 +59,7 @@ test.describe("fiche de contrôle", () => {
     const lines = evaluate(READY);
     expect(lines.filter((line) => line.status === "fail" || line.status === "warn")).toEqual([]);
     const text = render(lines);
-    for (const point of ["Connexion", "Agent lancé", "Imprimante prête", "Papier et ruban", "signe de vie", "démarrage du Mac"]) {
+    for (const point of ["Connexion", "Agent lancé", "Imprimante prête", "Papier et ruban", "signe de vie", "éveillé", "Fenêtre de l'agent"]) {
       expect(text).toContain(point);
     }
   });
@@ -69,11 +69,11 @@ test.describe("fiche de contrôle", () => {
       [{ network: false }, "Pas de connexion à The Spot", "partage de connexion"],
       [{ printer: { state: "unplugged", reason: "Imprimante débranchée ou éteinte" } }, "Imprimante débranchée ou éteinte", "câble USB"],
       [{ printer: { state: "stopped" } }, "Imprimante en pause sur l'ordinateur", "Reprendre"],
-      [{ agentProcess: "absent" }, "Agent pas lancé par PM2", "pm2 start"],
+      [{ agentProcess: "absent" }, "Agent pas lancé", "start.sh"],
+      [{ agentProcess: "stopped" }, "Agent arrêté", "start.sh"],
       [{ agentProcess: "no-pm2" }, "PM2 n'est pas installé", "install-mac.sh"],
       [{ heartbeat: "offline" }, "Aucun signe de vie", "pm2 logs"],
-      [{ bootStart: false }, "pas relancé au démarrage", "pm2 startup"],
-      [{ sleep: { system: 1, display: 10, disk: 0 } }, "le Mac après 1 min, l'écran après 10 min", "pmset"],
+      [{ keptAwake: false, sleep: { system: 1, display: 10, disk: 0 } }, "le Mac après 1 min, l'écran après 10 min", "start.sh"],
       [{ power: "battery" }, "Mac sur batterie", "chargeur"],
       [{ event: { name: "Salon démo", status: "closed" } }, "fermé", "rouvrir"],
       [{ event: "missing" }, "Événement introuvable", "EVENT_ID"],
@@ -125,6 +125,10 @@ AC Power:
  sleep                1 (sleep prevented by caffeinate)
  disksleep            10
 `;
+
+  test("veille réglée à jamais sur le Mac : correct même sans la commande", () => {
+    expect(failures({ keptAwake: false, sleep: { system: 0, display: 0, disk: 0 } })).toEqual([]);
+  });
 
   test("la veille sur secteur est lue dans la bonne section", () => {
     expect(parseSleep(PMSET)).toEqual({ system: 1, display: 10, disk: 10 });

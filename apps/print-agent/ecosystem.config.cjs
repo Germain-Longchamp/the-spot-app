@@ -1,5 +1,5 @@
 // PM2 keeps the agent running. Installed by scripts/salon/install-mac.sh (SCRUM-42),
-// with `pm2 startup` for the boot and pm2-logrotate for the log rotation.
+// started by scripts/salon/start.sh only (no boot start), with pm2-logrotate.
 module.exports = {
   apps: [
     {

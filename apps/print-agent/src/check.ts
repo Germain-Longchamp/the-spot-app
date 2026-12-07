@@ -1,7 +1,4 @@
 import { createClient } from "@supabase/supabase-js";
-import { existsSync } from "fs";
-import { homedir, userInfo } from "os";
-import { join } from "path";
 import { loadConfig } from "./config";
 import { CupsPrinter, runCommand } from "./cups-printer";
 import { PrinterState } from "./printer";
@@ -31,9 +28,10 @@ export interface Facts {
   printer: PrinterState | null;
   agentProcess: "online" | "stopped" | "absent" | "no-pm2";
   heartbeat: "online" | "offline" | null;
-  bootStart: boolean;
   /** Minutes before sleep on mains power; 0 = never. null: unread. */
   sleep: { system: number; display: number; disk: number } | null;
+  /** Something (start.sh's caffeinate) keeps the Mac awake right now. */
+  keptAwake: boolean;
   power: "ac" | "battery" | null;
   autoUpdates: boolean | null;
 }
@@ -85,10 +83,10 @@ export function evaluate(f: Facts): CheckLine[] {
       add("ok", "Agent lancé, relancé seul s'il s'arrête");
       break;
     case "stopped":
-      add("fail", "Agent arrêté", `pm2 restart ${PM2_NAME}`);
+      add("fail", "Agent arrêté", "Fermer la fenêtre de l'agent, puis relancer scripts/salon/start.sh");
       break;
     case "absent":
-      add("fail", "Agent pas lancé par PM2", "cd apps/print-agent && pm2 start ecosystem.config.cjs && pm2 save");
+      add("fail", "Agent pas lancé", "Lancer scripts/salon/start.sh et laisser la fenêtre ouverte");
       break;
     case "no-pm2":
       add("fail", "PM2 n'est pas installé", "Lancer scripts/salon/install-mac.sh");
@@ -100,17 +98,15 @@ export function evaluate(f: Facts): CheckLine[] {
     add("fail", "Aucun signe de vie de l'agent depuis une minute", `pm2 logs ${PM2_NAME} --lines 20`);
   }
 
-  if (f.bootStart) add("ok", "Agent relancé au démarrage du Mac");
-  else add("fail", "Agent pas relancé au démarrage du Mac", "Lancer pm2 startup et taper la commande qu'il affiche");
-
-  if (f.sleep) {
+  if (f.keptAwake) add("ok", "Mac maintenu éveillé tant que l'agent tourne");
+  else if (f.sleep) {
     const asleep = [
       f.sleep.system > 0 && `le Mac après ${f.sleep.system} min`,
       f.sleep.display > 0 && `l'écran après ${f.sleep.display} min`,
       f.sleep.disk > 0 && `le disque après ${f.sleep.disk} min`,
     ].filter(Boolean);
     if (asleep.length === 0) add("ok", "Pas de mise en veille sur secteur");
-    else add("fail", `Mise en veille : ${asleep.join(", ")}`, "sudo pmset -c sleep 0 displaysleep 0 disksleep 0");
+    else add("fail", `Mise en veille : ${asleep.join(", ")}`, "Lancer l'agent avec scripts/salon/start.sh : il garde le Mac éveillé");
   }
 
   if (f.power === "ac") add("ok", "Mac branché sur secteur");
@@ -129,6 +125,7 @@ export function evaluate(f: Facts): CheckLine[] {
   add("manual", "Panneau opérateur ouvert à l'écran");
   add("manual", "Partage de connexion du téléphone prêt en secours");
   add("manual", "Écran du Mac laissé ouvert (refermé, il se met en veille)");
+  add("manual", "Fenêtre de l'agent laissée ouverte (la fermer arrête l'impression)");
   return lines;
 }
 
@@ -228,7 +225,7 @@ async function gather(): Promise<Facts> {
     printer,
     agentProcess,
     heartbeat,
-    bootStart: existsSync(join(homedir(), "Library", "LaunchAgents", `pm2.${userInfo().username}.plist`)),
+    keptAwake: /prevented by caffeinate/.test((await quiet("pmset", ["-g"])) ?? ""),
     sleep: sleepOutput === null ? null : parseSleep(sleepOutput),
     power: powerOutput === null ? null : parsePower(powerOutput),
     // Unset means macOS's default: updates on.

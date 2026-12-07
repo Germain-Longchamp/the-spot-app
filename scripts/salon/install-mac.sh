@@ -1,8 +1,8 @@
 #!/bin/bash
 # Prépare le Mac du salon pour l'agent d'impression (SCRUM-42).
 # Sans danger à relancer : chaque étape vérifie ce qui est déjà fait.
-# Les commandes qui demandent le mot de passe du Mac (sudo) sont affichées
-# à la fin, à taper soi-même.
+# N'installe aucun démarrage automatique : l'impression se lance à la main
+# avec scripts/salon/start.sh.
 set -euo pipefail
 
 AGENT_DIR="$(cd "$(dirname "$0")/../../apps/print-agent" && pwd)"
@@ -36,41 +36,20 @@ if ! command -v pm2 >/dev/null; then
 fi
 pm2 -v
 
-step "Lancement de l'agent"
-if pm2 describe "$NAME" >/dev/null 2>&1; then
-  pm2 reload ecosystem.config.cjs --update-env
-else
-  pm2 start ecosystem.config.cjs
-fi
-
 step "Rotation des journaux de PM2"
 pm2 describe pm2-logrotate >/dev/null 2>&1 || pm2 install pm2-logrotate >/dev/null
 pm2 set pm2-logrotate:max_size 5M >/dev/null
 pm2 set pm2-logrotate:retain 5 >/dev/null
+pm2 kill >/dev/null 2>&1 || true
 echo "5 fichiers de 5 Mo au plus"
-
-pm2 save
-
-STARTUP="$(pm2 startup launchd 2>/dev/null | grep -E '^sudo ' || true)"
-if [ -z "$STARTUP" ]; then
-  STARTUP="pm2 startup   (puis la commande sudo qu’il affiche)"
-fi
 
 cat <<MSG
 
-Il reste trois réglages qui demandent le mot de passe du Mac. Tapez :
+Installation terminée. Rien ne tourne en arrière-plan.
 
-  1. Relancer l'agent au démarrage du Mac :
-     $STARTUP
+Pour lancer l'impression : scripts/salon/start.sh
+  (laisser la fenêtre ouverte ; Ctrl+C pour arrêter)
 
-  2. Jamais de veille sur secteur :
-     sudo pmset -c sleep 0 displaysleep 0 disksleep 0
-
-  3. Pas de mise à jour automatique pendant le salon :
-     Réglages Système → Général → Mise à jour de logiciels → Mises à jour automatiques : tout décocher
-
-Puis, pour que l'agent reparte sans personne après un redémarrage :
-  Réglages Système → Utilisateurs et groupes → Connexion automatique : ce compte
-
-Enfin, vérifier : cd apps/print-agent && npm run check
+Conseillé pendant le salon : Réglages Système → Général → Mise à jour de
+logiciels → Mises à jour automatiques : tout décocher.
 MSG
