@@ -11,8 +11,8 @@ import {
   AlbumItem,
   isActive,
   printsSummary,
-  queueText,
   sortPrints,
+  waitingText,
 } from "@/lib/guest/album";
 import { signFullImage } from "@/lib/guest/gallery";
 import { createClient } from "@/lib/supabase/client";
@@ -43,8 +43,7 @@ function describe(item: AlbumItem): { chip: string; detail: string; tone: string
     default:
       return {
         chip: "En attente",
-        detail:
-          print.ahead === null ? "En attente de validation par l'équipe" : queueText(print.ahead),
+        detail: waitingText(print),
         tone: "bg-background text-foreground",
       };
   }

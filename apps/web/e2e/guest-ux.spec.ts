@@ -179,6 +179,38 @@ test("envoi : un écran dédié montre la progression", async ({ page }) => {
 });
 
 /**
+ * SCRUM-71, Scenario: Impression automatique
+ *   When un invité demande un tirage
+ *   Then il voit sa demande dans la file, sans « En attente de validation »
+ */
+test("impression automatique : la demande est dans la file, sans validation", async ({ page }) => {
+  const backend = await openReview(page);
+  // Registered last, so it answers first: the request has its green light.
+  await page.route("**/rest/v1/print_jobs?**", (route) =>
+    json(
+      route,
+      backend.registers.length
+        ? [
+            {
+              id: "job-1",
+              photo_id: backend.registers[0].p_photo_id,
+              status: "PENDING",
+              created_at: new Date().toISOString(),
+              authorized_at: new Date().toISOString(),
+            },
+          ]
+        : []
+    )
+  );
+
+  await page.getByRole("button", { name: "Imprimer", exact: true }).click();
+
+  await expect(page.getByTestId("my-prints")).toContainText("Dans la file d'impression");
+  await expect(page.getByRole("list", { name: "Étapes de l'impression" })).toContainText("Dans la file");
+  await expect(page.getByTestId("my-prints")).not.toContainText("validation");
+});
+
+/**
  * Scenario: Fin du parcours
  *   Then j'arrive sur un écran de confirmation
  *   And je suis l'avancement de mon impression en étapes, avec l'état de l'imprimante

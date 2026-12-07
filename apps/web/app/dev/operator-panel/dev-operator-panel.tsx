@@ -38,11 +38,17 @@ function Panel() {
     shortCode: "BQYJ8M",
     printLimit: params.has("limit") ? Number(params.get("limit")) : null,
     paused: params.has("paused"),
+    autoPrint: params.has("auto"),
     eventOpen: !params.has("closed"),
     galleryEnabled: true,
     galleryVisible: params.has("gallery"),
     printerOnline: !params.has("offline"),
-    jobs: params.has("empty") ? [] : jobs,
+    // With automatic printing, every waiting request has its green light.
+    jobs: params.has("empty")
+      ? []
+      : params.has("auto")
+        ? jobs.map((j) => (j.status === "PENDING" ? { ...j, authorized: true } : j))
+        : jobs,
     gallery: params.has("empty")
       ? []
       : [
@@ -54,6 +60,10 @@ function Panel() {
   async function onAction(action: OperatorAction) {
     if (action.type === "pause" || action.type === "resume") {
       setSnapshot({ ...snapshot, paused: action.type === "pause" });
+    }
+    if (action.type === "auto_print") {
+      setSnapshot({ ...snapshot, autoPrint: action.enabled });
+      return `Action de test : auto_print ${action.enabled}`;
     }
     if (action.type === "gallery") {
       setSnapshot({

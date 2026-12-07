@@ -92,10 +92,10 @@ export function MyPrints({ eventId, photoId, showPrinterStatus = true }: Props) 
               Demandée à {requestTime(print.createdAt)}
             </p>
             {photoId ? (
-              <PrintSteps status={print.status} />
+              <PrintSteps status={print.status} authorized={print.authorized} />
             ) : (
               <p role="status" aria-live="polite" className={tone[print.status]}>
-                {guestStatusLabel(print.status)}
+                {guestStatusLabel(print.status, print.authorized)}
               </p>
             )}
           </li>

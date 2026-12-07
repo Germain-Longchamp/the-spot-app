@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { printBadge } from "@/components/guest/album";
+import { badgeOf } from "@/lib/guest/print-badge";
 import { PrinterStatus } from "@/components/printer-status";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
@@ -449,6 +449,7 @@ function OwnPhotoFooter({
     print.outcome && print.outcome !== "created" ? printRequestMessages[print.outcome] : null;
   const status = item?.print?.status;
   const tracked = status && status !== "CANCELLED";
+  const badge = item?.print ? badgeOf(item.print) : null;
 
   const info = (
     <div className="flex flex-col items-start gap-2.5">
@@ -465,9 +466,9 @@ function OwnPhotoFooter({
           <Link
             href={`/e/${token}#${PRINTS_HASH}`}
             data-testid="viewer-print-state"
-            className={`inline-flex min-h-8 items-center gap-1 rounded-full py-1 pl-2.5 pr-1.5 text-xs font-semibold ${printBadge[status].tone}`}
+            className={`inline-flex min-h-8 items-center gap-1 rounded-full py-1 pl-2.5 pr-1.5 text-xs font-semibold ${badge?.tone ?? ""}`}
           >
-            {printBadge[status].text}
+            {badge?.text}
             <ChevronRightIcon size={14} />
           </Link>
         )}

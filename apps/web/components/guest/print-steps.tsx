@@ -1,12 +1,13 @@
 import { CheckIcon } from "@/components/ui/icons";
 import { guestStatusLabel, PrintJobStatus } from "@/lib/print/job-status";
 
-const steps = [
+/** Second step: the team's validation, or only the queue once it has its green light. */
+const stepsFor = (authorized: boolean) => [
   "Demande envoyée",
-  "Validation par l'équipe",
+  authorized ? "Dans la file" : "Validation par l'équipe",
   "Impression",
   "Prête à récupérer",
-] as const;
+];
 
 /** How far along each status is, on the four steps above. */
 const reached: Record<PrintJobStatus, number> = {
@@ -22,7 +23,15 @@ const reached: Record<PrintJobStatus, number> = {
  * The print's progress as steps a guest understands at a glance, plus the
  * plain sentence of SCRUM-22. Never a raw status (UX rule 2).
  */
-export function PrintSteps({ status }: { status: PrintJobStatus }) {
+export function PrintSteps({
+  status,
+  authorized = false,
+}: {
+  status: PrintJobStatus;
+  /** The request has its green light (SCRUM-71). */
+  authorized?: boolean;
+}) {
+  const steps = stepsFor(authorized);
   const problem = status === "STUCK" || status === "FAILED";
   const current = reached[status];
 
@@ -76,7 +85,7 @@ export function PrintSteps({ status }: { status: PrintJobStatus }) {
               : "text-foreground"
         }
       >
-        {guestStatusLabel(status)}
+        {guestStatusLabel(status, authorized)}
       </p>
     </div>
   );

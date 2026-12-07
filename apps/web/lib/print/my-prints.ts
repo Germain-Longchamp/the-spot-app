@@ -6,6 +6,8 @@ export interface MyPrint {
   photoId: string;
   status: PrintJobStatus;
   createdAt: string;
+  /** Green light given, by the team or automatically (SCRUM-71). */
+  authorized: boolean;
 }
 
 /**
@@ -20,7 +22,7 @@ export async function loadMyPrints(
   try {
     const { data, error } = await supabase
       .from("print_jobs")
-      .select("id, photo_id, status, created_at")
+      .select("id, photo_id, status, created_at, authorized_at")
       .eq("event_id", eventId)
       .order("created_at", { ascending: false });
     if (error) return null;
@@ -29,6 +31,7 @@ export async function loadMyPrints(
       photoId: row.photo_id,
       status: row.status,
       createdAt: row.created_at,
+      authorized: Boolean(row.authorized_at),
     }));
   } catch {
     return null;

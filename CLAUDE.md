@@ -99,6 +99,7 @@ the-spot/
 
 - Quota d'impressions **par événement**, pas par invité : sans valeur renseignée, pas de limite. Une demande annulée rend son impression, un échec reste compté
 - Opérateur : accès par lien secret (seul son hash est en base), validation job par job, et « Réessayer » relance directement
+- Impression automatique au choix de l'opérateur (SCRUM-71, 2026-12-07) : nouvel événement en validation de chaque tirage, bascule depuis le panneau opérateur
 
 ## Points ouverts (à ne pas trancher seul)
 

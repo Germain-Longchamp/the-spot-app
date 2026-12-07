@@ -26,6 +26,8 @@ export interface PanelSnapshot {
   shortCode: string;
   printLimit: number | null;
   paused: boolean;
+  /** SCRUM-71: requests get their green light without the team. */
+  autoPrint: boolean;
   eventOpen: boolean;
   galleryEnabled: boolean;
   galleryVisible: boolean;
@@ -61,10 +63,18 @@ export function sortJobs(jobs: PanelJob[]): PanelJob[] {
   });
 }
 
-export function operatorStatusLabel(job: PanelJob): string {
+/**
+ * position: place in the queue, 1 for the next one. With automatic printing
+ * (SCRUM-71) several requests have their green light: only the first one is
+ * being launched, the others wait their turn.
+ */
+export function operatorStatusLabel(job: PanelJob, position?: number): string {
   switch (job.status) {
     case "PENDING":
-      return job.authorized ? "Lancement en cours" : "En attente";
+      if (!job.authorized) return "En attente";
+      return position === undefined || position === 1
+        ? "Lancement en cours"
+        : "Validée, partira à son tour";
     case "PRINTING":
       return "En impression";
     case "DONE":
@@ -111,7 +121,7 @@ export async function loadSnapshot(
     client
       .from("events")
       .select(
-        "name, access_token, short_code, print_limit, printing_paused, status, gallery_enabled, gallery_visible",
+        "name, access_token, short_code, print_limit, printing_paused, auto_print, status, gallery_enabled, gallery_visible",
       )
       .eq("id", eventId)
       .single(),
@@ -158,6 +168,7 @@ export async function loadSnapshot(
     shortCode: event.data.short_code,
     printLimit: event.data.print_limit,
     paused: event.data.printing_paused,
+    autoPrint: event.data.auto_print === true,
     eventOpen: event.data.status === "open",
     galleryEnabled: event.data.gallery_enabled,
     galleryVisible: event.data.gallery_visible,
