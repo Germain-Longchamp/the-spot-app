@@ -9,7 +9,8 @@
     "dev": "ts-node --watch src/index.ts",
     "build": "tsc",
     "start": "node --env-file=.env dist/index.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "check": "npm run build --silent && node --env-file-if-exists=.env dist/check.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.47.0",

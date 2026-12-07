@@ -118,3 +118,4 @@ Liste complète et historique des décisions : `docs/02-decisions.md`.
 - `docs/05-donnees.md` — modèle de données proposé
 - `docs/06-ux-design.md` — règles UX et direction visuelle
 - `docs/07-methode.md` — flux de travail avec Claude Code
+- `docs/08-salon.md` — installation du Mac du salon, fiche de contrôle, dépannage
