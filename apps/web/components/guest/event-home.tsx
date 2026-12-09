@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { HomePrintNotice } from "@/components/guest/home-print-notice";
 import { PhotoInfoLink, PhotoInfoNotice } from "@/components/guest/photo-info";
 import { ErrorMessage } from "@/components/ui/error-message";
 import {
@@ -139,6 +140,9 @@ export function EventHome({
           busy={importing}
         />
       </div>
+
+      {/* Only when printing is down: nothing when all is well (SCRUM-70). */}
+      <HomePrintNotice eventId={event.id} />
 
       {importError && <ErrorMessage>{importError}</ErrorMessage>}
 
