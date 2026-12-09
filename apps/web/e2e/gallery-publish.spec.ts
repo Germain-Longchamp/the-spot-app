@@ -1,5 +1,6 @@
 import { test, expect, Page } from "@playwright/test";
 import { mockGuestBackend, mockPhotoBackend, TEST_EVENT } from "./support/guest-mocks";
+import { takePhoto } from "./support/camera";
 
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
@@ -10,10 +11,8 @@ async function openPreview(page: Page, event: Partial<typeof TEST_EVENT>) {
   await mockGuestBackend(page, { event });
   const calls = await mockPhotoBackend(page);
   await page.goto("/e/jeton-de-test");
-  await page.getByRole("button", { name: "Importer une photo" }).waitFor();
-  await page
-    .getByLabel("Choisir une photo")
-    .setInputFiles({ name: "p.png", mimeType: "image/png", buffer: PNG });
+  await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
+  await takePhoto(page, PNG);
   await expect(page.getByRole("img", { name: "Votre photo" })).toBeVisible();
   return calls;
 }
@@ -60,10 +59,8 @@ test("échec réseau : la photo reste non publiée et l'invité peut réessayer"
   await mockGuestBackend(page, { event: { gallery_enabled: true, gallery_visible: true } });
   const calls = await mockPhotoBackend(page, { uploadFailures: 5 });
   await page.goto("/e/jeton-de-test");
-  await page.getByRole("button", { name: "Importer une photo" }).waitFor();
-  await page
-    .getByLabel("Choisir une photo")
-    .setInputFiles({ name: "p.png", mimeType: "image/png", buffer: PNG });
+  await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
+  await takePhoto(page, PNG);
   await checkbox(page).check();
   await page.getByRole("button", { name: "Valider sans imprimer" }).click();
 

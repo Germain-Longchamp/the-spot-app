@@ -30,7 +30,6 @@ test("première visite : message court, les actions restent à portée de pouce"
   const take = page.getByRole("button", { name: "Prendre une photo" });
   await expect(take).toBeEnabled();
   await expect(take).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("button", { name: "Importer une photo" })).toBeInViewport({ ratio: 1 });
 });
 
 test("le message se ferme d'un appui", async ({ page }) => {

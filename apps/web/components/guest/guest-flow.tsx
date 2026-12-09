@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Camera } from "@/components/guest/camera";
 import { PrintBanner, useAlbum } from "@/components/guest/album";
 import { EventHome } from "@/components/guest/event-home";
@@ -8,7 +8,6 @@ import { PhotoPreview } from "@/components/guest/photo-preview";
 import { Prints } from "@/components/guest/prints";
 import type { GuestEvent } from "@/lib/guest/enter-event";
 import { countGalleryPhotos, PRINTS_HASH, TAKE_PHOTO_HASH } from "@/lib/guest/gallery";
-import { importPhoto } from "@/lib/guest/import-photo";
 import { createClient } from "@/lib/supabase/client";
 
 type Screen =
@@ -26,9 +25,6 @@ interface Props {
 /** The steps stay on one page: the photo must not leave the phone before the guest validates it. */
 export function GuestFlow({ event, guestId, token }: Props) {
   const [screen, setScreen] = useState<Screen>({ name: "home" });
-  const [importing, setImporting] = useState(false);
-  const [importError, setImportError] = useState<string | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
 
   const home = () => setScreen({ name: "home" });
 
@@ -64,42 +60,12 @@ export function GuestFlow({ event, guestId, token }: Props) {
     };
   }, [onHome, event.id, event.galleryEnabled, event.galleryVisible]);
 
-  function chooseFile() {
-    setImportError(null);
-    home();
-    fileInput.current?.click();
-  }
-
-  async function onFileChosen(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    // Choosing the same file twice must fire this handler again.
-    event.target.value = "";
-    if (!file) return;
-
-    setImporting(true);
-    const result = await importPhoto(file);
-    setImporting(false);
-
-    if ("photo" in result) setScreen({ name: "preview", photo: result.photo });
-    else setImportError(result.error);
-  }
-
   return (
     <>
-      <input
-        ref={fileInput}
-        type="file"
-        accept="image/*,.heic,.heif"
-        aria-label="Choisir une photo"
-        className="hidden"
-        onChange={onFileChosen}
-      />
-
       {screen.name === "camera" && (
         <Camera
           onCapture={(photo) => setScreen({ name: "preview", photo })}
           onCancel={home}
-          onImport={chooseFile}
         />
       )}
 
@@ -123,10 +89,7 @@ export function GuestFlow({ event, guestId, token }: Props) {
         <EventHome
           event={event}
           token={token}
-          importing={importing}
-          importError={importError}
           onTakePhoto={() => setScreen({ name: "camera" })}
-          onImportPhoto={chooseFile}
           banner={<PrintBanner items={items} onOpen={openPrints} />}
           galleryCount={galleryCount}
         />

@@ -1,6 +1,6 @@
 # The Spot — instructions pour Claude Code
 
-Web app photobooth pour événements (salons, mariages) : l'invité scanne un QR code, prend ou importe une photo, l'ajoute à une galerie (option) et lance une impression. Une équipe sur place contrôle les impressions. Parcours visé : « je scanne → je prends/envoie → c'est imprimé ».
+Web app photobooth pour événements (salons, mariages) : l'invité scanne un QR code, prend une photo dans l'application (pas d'import depuis le téléphone, SCRUM-73), l'ajoute à une galerie (option) et lance une impression. Une équipe sur place contrôle les impressions. Parcours visé : « je scanne → je prends → c'est imprimé ».
 
 Product Owner et relecteur : Germain (ancien développeur fullstack web, il lit et comprend le code). Tu codes, il relit et tranche.
 
@@ -44,7 +44,7 @@ Source de vérité du backlog : Jira, site `glongchamp8.atlassian.net`, projet *
 
 ## Méthode de travail
 
-- **Ordre de construction** : socle (SCRUM-39) → pipeline d'impression avec imprimante simulée (SCRUM-21 à 24) → accès et événement → capture/import → galerie → opérateur et réglages → export, purge → design et logo en parallèle. Le pipeline d'impression passe **avant** l'interface.
+- **Ordre de construction** : socle (SCRUM-39) → pipeline d'impression avec imprimante simulée (SCRUM-21 à 24) → accès et événement → capture → galerie → opérateur et réglages → export, purge → design et logo en parallèle. Le pipeline d'impression passe **avant** l'interface.
 - **Une story Jira = une branche = une PR.** Depuis le 2026-11-01, Germain délègue la fusion à Claude, une fois la CI au vert, et relit quand il le souhaite. Tranches verticales (de l'écran à la base), jamais « tout le back puis tout le front ».
 - **Les critères Gherkin de chaque story deviennent des tests automatisés.** Sans test correspondant, la story n'est pas terminée.
 - **Jira** : quand Germain dit « implémente SCRUM-xx », lis la story via le connecteur Atlassian (description, panels, critères). Passe-la en « En cours » au démarrage, en « Test » à l'ouverture de la PR, en « Terminé(e) » après fusion.
@@ -57,7 +57,7 @@ Source de vérité du backlog : Jira, site `glongchamp8.atlassian.net`, projet *
 - Les critères Gherkin de la story sont couverts par des tests qui passent
 - Lint, types et build passent en intégration continue
 - RLS vérifiée pour toute table ou requête touchée
-- Testé sur un vrai iPhone et un vrai téléphone Android quand l'écran utilise la caméra, l'import ou l'envoi de photo
+- Testé sur un vrai iPhone et un vrai téléphone Android quand l'écran utilise la caméra ou l'envoi de photo
 - Textes lisibles par un non-initié
 - Description de PR : ce qui change, hypothèses prises, points à relire
 
@@ -100,6 +100,8 @@ the-spot/
 - Quota d'impressions **par événement**, pas par invité : sans valeur renseignée, pas de limite. Une demande annulée rend son impression, un échec reste compté
 - Opérateur : accès par lien secret (seul son hash est en base), validation job par job, et « Réessayer » relance directement
 - Impression automatique au choix de l'opérateur (SCRUM-71, 2026-12-07) : nouvel événement en validation de chaque tirage, bascule depuis le panneau opérateur
+
+- Plus d'import de photo (SCRUM-73, 2026-12-09) : seule la caméra de l'application, sans solution de secours ; en cas de caméra indisponible, un message et « Réessayer »
 
 ## Points ouverts (à ne pas trancher seul)
 

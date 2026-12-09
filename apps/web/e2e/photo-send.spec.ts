@@ -6,6 +6,7 @@ import {
   mockPhotoBackend,
   TEST_EVENT,
 } from "./support/guest-mocks";
+import { takePhoto } from "./support/camera";
 
 /** The photo files sent, without the gallery thumbnails (shared by default, SCRUM-63). */
 const photoFiles = <T extends { path: string }>(uploads: T[]) =>
@@ -28,10 +29,8 @@ async function openPreview(
   await mockGuestBackend(page, { event });
   const calls = await mockPhotoBackend(page, backend);
   await page.goto("/e/jeton-de-test");
-  await page.getByRole("button", { name: "Importer une photo" }).waitFor();
-  await page
-    .getByLabel("Choisir une photo")
-    .setInputFiles({ name: "p.png", mimeType: "image/png", buffer: PNG });
+  await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
+  await takePhoto(page, PNG);
   await expect(page.getByRole("img", { name: "Votre photo" })).toBeVisible();
   return calls;
 }
@@ -157,7 +156,7 @@ test.describe("prévisualisation", () => {
     await page.getByRole("button", { name: "Reprendre" }).click();
 
     await expect(
-      page.getByRole("button", { name: "Importer une photo" })
+      page.getByRole("button", { name: "Prendre une photo" })
     ).toBeVisible();
   });
 });

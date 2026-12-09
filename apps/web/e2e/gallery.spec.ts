@@ -8,6 +8,7 @@ import {
 } from "./support/guest-mocks";
 import { mockGallery, PNG, row } from "./support/gallery-mocks";
 import { GALLERY_PAGE_SIZE } from "../lib/guest/gallery";
+import { takePhoto } from "./support/camera";
 
 const GALLERY = "/e/jeton-de-test/galerie";
 
@@ -168,10 +169,8 @@ test("une photo publiée part avec sa vignette, une photo privée sans", async (
   await mockGuestBackend(page, { event: { gallery_enabled: true, gallery_visible: true } });
   const calls = await mockPhotoBackend(page);
   await page.goto("/e/jeton-de-test");
-  await page.getByRole("button", { name: "Importer une photo" }).waitFor();
-  await page
-    .getByLabel("Choisir une photo")
-    .setInputFiles({ name: "p.png", mimeType: "image/png", buffer: PNG });
+  await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
+  await takePhoto(page, PNG);
   await page.getByRole("checkbox", { name: "Ajouter à la galerie" }).check();
   await page.getByRole("button", { name: "Valider sans imprimer" }).click();
   await expect(page.getByText("ajoutée à la galerie")).toBeVisible();
@@ -187,10 +186,8 @@ test("une photo non publiée n'envoie pas de vignette", async ({ page }) => {
   await mockGuestBackend(page, { event: { gallery_enabled: true, gallery_visible: true } });
   const calls = await mockPhotoBackend(page);
   await page.goto("/e/jeton-de-test");
-  await page.getByRole("button", { name: "Importer une photo" }).waitFor();
-  await page
-    .getByLabel("Choisir une photo")
-    .setInputFiles({ name: "p.png", mimeType: "image/png", buffer: PNG });
+  await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
+  await takePhoto(page, PNG);
   // Shared by default since SCRUM-63: the guest unticks it.
   await page.getByRole("checkbox", { name: "Ajouter à la galerie" }).uncheck();
   await page.getByRole("button", { name: "Valider sans imprimer" }).click();

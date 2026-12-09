@@ -4,6 +4,7 @@ import { fakeJob, mockAlbum } from "./support/album-mocks";
 import { json, mockGuestBackend, mockPhotoBackend } from "./support/guest-mocks";
 import { stripes } from "./support/images";
 import { TestDb } from "./support/test-db";
+import { takePhoto } from "./support/camera";
 
 // SCRUM-61 — The guest writes the two lines of the band of their print: line
 // 1 starts with the event's frame text, line 2 is free. 30 characters a line,
@@ -149,12 +150,8 @@ test.describe("écran « Votre photo »", () => {
     });
     const calls = await mockPhotoBackend(page);
     await page.goto("/e/jeton-de-test");
-    await page.getByRole("button", { name: "Importer une photo" }).waitFor();
-    await page.getByLabel("Choisir une photo").setInputFiles({
-      name: "p.png",
-      mimeType: "image/png",
-      buffer: await stripes(800, 1000, [[200, 120, 90]]),
-    });
+    await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
+    await takePhoto(page, await stripes(800, 1000, [[200, 120, 90]]));
     await expect(page.getByTestId("print-photo")).toBeVisible();
     return calls;
   }
@@ -276,12 +273,8 @@ test.describe("écran « Votre photo »", () => {
     await mockGuestBackend(page, { event: { frame_title: "Camille & Hugo" } });
     await mockPhotoBackend(page, { printerOnline: false });
     await page.goto("/e/jeton-de-test");
-    await page.getByRole("button", { name: "Importer une photo" }).waitFor();
-    await page.getByLabel("Choisir une photo").setInputFiles({
-      name: "p.png",
-      mimeType: "image/png",
-      buffer: await stripes(800, 1000, [[200, 120, 90]]),
-    });
+    await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
+    await takePhoto(page, await stripes(800, 1000, [[200, 120, 90]]));
     await page.getByTestId("frame-text-edit").click();
     await expect(page.getByText("L'impression est momentanément indisponible")).toBeInViewport();
   });

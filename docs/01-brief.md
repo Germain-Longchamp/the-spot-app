@@ -3,13 +3,13 @@
 ## Objectif
 
 Web app photobooth pour événements (mariages, salons). Les invités peuvent :
-- prendre une photo avec leur caméra ou importer une photo ;
+- prendre une photo avec la caméra, dans l'application (l'import depuis le téléphone a été retiré le 2026-12-09, SCRUM-73 : les tirages sont des souvenirs de l'événement) ;
 - l'ajouter à une galerie d'événement (selon le réglage de l'événement) ;
 - lancer une impression ;
 
 et les administrateurs gèrent l'événement et exportent toutes les photos en fin d'événement.
 
-Expérience visée : ultra fluide, « je scanne → je prends/envoie → c'est imprimé ».
+Expérience visée : ultra fluide, « je scanne → je prends → c'est imprimé ».
 
 ## Versions
 
@@ -32,7 +32,7 @@ Utilisable par des invités en autonomie, avec montée en charge.
 
 | Rôle | Description |
 |---|---|
-| Invité | Accède à l'événement par QR, prend ou importe une photo, peut imprimer selon les règles, peut publier en galerie et la consulter selon les réglages |
+| Invité | Accède à l'événement par QR, prend une photo, peut imprimer selon les règles, peut publier en galerie et la consulter selon les réglages |
 | Owner | Crée et paramètre l'événement, ajoute d'autres administrateurs, peut clôturer |
 | Admin | Fonctions d'administration selon ses droits, peut exporter les photos |
 | Équipe / opérateur (salon) | Contrôle les impressions pour éviter que 200 personnes impriment en même temps |
@@ -50,7 +50,7 @@ En v1, Owner, Admin et opérateur se confondent : c'est l'équipe du salon.
 ## Parcours invité
 
 1. Scanner le QR et arriver dans l'événement
-2. Accueil : « Prendre une photo » ou « Importer une photo »
+2. Accueil : « Prendre une photo » (seule action depuis SCRUM-73)
 3. Prévisualisation
 4. Choix : imprimer, et/ou ajouter à la galerie (si l'événement le permet)
 5. Confirmation et suivi : en attente, en cours, prête (« à récupérer près de l'imprimante »)

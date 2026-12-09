@@ -213,7 +213,7 @@ test("seules mes photos de cet événement servent au suivi", async ({ page }) =
 
 // ---- The print banner on the home (SCRUM-47, kept) ----
 
-test("accueil : bandeau d'impression sous les deux actions (SCRUM-57)", async ({ page }) => {
+test("accueil : bandeau d'impression sous l'action (SCRUM-57)", async ({ page }) => {
   await mockAlbum(page, {
     photos: [{ id: "a" }, { id: "b" }, { id: "c" }],
     jobs: [fakeJob("j1", "PRINTING", "b")],
@@ -223,7 +223,7 @@ test("accueil : bandeau d'impression sous les deux actions (SCRUM-57)", async ({
   await expect(banner(page)).toContainText("en cours d'impression");
   const [bannerBox, importBox] = [
     await banner(page).boundingBox(),
-    await page.getByRole("button", { name: "Importer une photo" }).boundingBox(),
+    await page.getByRole("button", { name: "Prendre une photo" }).boundingBox(),
   ];
   expect(bannerBox!.y).toBeGreaterThan(importBox!.y);
 });

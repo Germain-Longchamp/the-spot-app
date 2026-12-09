@@ -141,7 +141,7 @@ test("entrée en bas de l'écran, sous les actions", async ({ page }) => {
   const link = page.getByRole("link", { name: /Voir la galerie/ });
   const [linkBox, importBox] = [
     await link.boundingBox(),
-    await page.getByRole("button", { name: "Importer une photo" }).boundingBox(),
+    await page.getByRole("button", { name: "Prendre une photo" }).boundingBox(),
   ];
   expect(linkBox!.y).toBeGreaterThan(importBox!.y);
   await expect(link).toBeInViewport({ ratio: 1 });

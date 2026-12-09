@@ -1,6 +1,7 @@
 import { test, expect, Page } from "@playwright/test";
 import type { PrintJobStatus } from "../lib/print/job-status";
 import { json, mockGuestBackend, mockPhotoBackend } from "./support/guest-mocks";
+import { takePhoto } from "./support/camera";
 
 const URL = "/e/jeton-de-test";
 const RAW = /PENDING|PRINTING|DONE|STUCK|FAILED|CANCELLED/;
@@ -67,10 +68,8 @@ test("après « Imprimer », l'état de la demande et de l'imprimante sont visib
   const photo = await mockPhotoBackend(page);
   const prints = await mockPrints(page, []);
   await page.goto(URL);
-  await page.getByRole("button", { name: "Importer une photo" }).waitFor();
-  await page
-    .getByLabel("Choisir une photo")
-    .setInputFiles({ name: "p.png", mimeType: "image/png", buffer: PNG });
+  await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
+  await takePhoto(page, PNG);
   await expect(page.getByRole("img", { name: "Votre photo" })).toBeVisible();
 
   // The new request appears once the print is created.

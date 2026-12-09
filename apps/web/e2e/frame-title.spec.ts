@@ -5,6 +5,7 @@ import { setFrameTitle } from "../lib/admin/events";
 import { mockGuestBackend, mockPhotoBackend } from "./support/guest-mocks";
 import { stripes } from "./support/images";
 import { TestDb } from "./support/test-db";
+import { takePhoto } from "./support/camera";
 
 // SCRUM-62 — The organiser sets the text printed on line 1 of the band; by
 // default, the event's name. Next prints only: a print keeps its text.
@@ -271,12 +272,8 @@ test.describe("côté invité", () => {
     });
     await mockPhotoBackend(page);
     await page.goto("/e/jeton-de-test");
-    await page.getByRole("button", { name: "Importer une photo" }).waitFor();
-    await page.getByLabel("Choisir une photo").setInputFiles({
-      name: "p.png",
-      mimeType: "image/png",
-      buffer: await stripes(800, 1000, [[200, 120, 90]]),
-    });
+    await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
+    await takePhoto(page, await stripes(800, 1000, [[200, 120, 90]]));
     await expect(page.getByTestId("print-line1")).toHaveText("Camille & Hugo");
   });
 
@@ -284,12 +281,8 @@ test.describe("côté invité", () => {
     await mockGuestBackend(page, { event: { name: "Salon démo" } });
     await mockPhotoBackend(page);
     await page.goto("/e/jeton-de-test");
-    await page.getByRole("button", { name: "Importer une photo" }).waitFor();
-    await page.getByLabel("Choisir une photo").setInputFiles({
-      name: "p.png",
-      mimeType: "image/png",
-      buffer: await stripes(800, 1000, [[200, 120, 90]]),
-    });
+    await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
+    await takePhoto(page, await stripes(800, 1000, [[200, 120, 90]]));
     await expect(page.getByTestId("print-line1")).toHaveText("Salon démo");
   });
 });

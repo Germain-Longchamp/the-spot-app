@@ -121,21 +121,50 @@ test("la caméra s'éteint en quittant l'écran", async ({ page }) => {
 });
 
 /**
- * Scenario: Permission refusée
- *   When je refuse l'accès à la caméra
- *   Then un message simple m'explique la situation
- *   And l'import d'une photo m'est proposé
+ * SCRUM-73 — Scenario: Caméra refusée
+ *   Given un invité qui a refusé l'accès à la caméra
+ *   When il touche « Prendre une photo »
+ *   Then il lit comment autoriser la caméra
+ *   And aucun bouton ne propose d'importer une photo
+ *   And « Réessayer » relance la caméra et « Retour » ramène à l'accueil
  */
-test("permission refusée : explication et import proposé", async ({ page }) => {
-  await failCameraWith(page, "NotAllowedError");
+test("permission refusée : explication, Réessayer, sans import", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { cameraCalls: number; allowCamera: boolean };
+    w.cameraCalls = 0;
+    w.allowCamera = false;
+    const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = (constraints) => {
+      w.cameraCalls += 1;
+      return w.allowCamera
+        ? original(constraints)
+        : Promise.reject(new DOMException("refus", "NotAllowedError"));
+    };
+  });
   await openCamera(page);
 
-  await expect(page.getByRole("alert").filter({ hasText: "caméra" })).toContainText(
-    "réglages du site"
-  );
-  await expect(
-    page.getByRole("button", { name: "Importer une photo" })
-  ).toBeVisible();
+  const alert = page.getByRole("alert").filter({ hasText: "caméra" });
+  await expect(alert).toContainText("réglages du site");
+  await expect(alert).not.toContainText("import");
+  await expect(page.getByRole("button", { name: "Importer une photo" })).toHaveCount(0);
+  await expect(page.locator("input[type=file]")).toHaveCount(0);
+
+  // The guest allowed the camera in the settings, then tries again.
+  const calls = () => page.evaluate(() => (window as unknown as { cameraCalls: number }).cameraCalls);
+  const before = await calls();
+  await page.evaluate(() => {
+    (window as unknown as { allowCamera: boolean }).allowCamera = true;
+  });
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.getByRole("button", { name: "Prendre la photo" })).toBeEnabled();
+  expect(await calls()).toBeGreaterThan(before);
+});
+
+test("permission refusée : « Retour » ramène à l'accueil", async ({ page }) => {
+  await failCameraWith(page, "NotAllowedError");
+  await openCamera(page);
+  await page.getByRole("button", { name: "Retour" }).click();
+  await expect(page.getByRole("button", { name: "Prendre une photo" })).toBeVisible();
 });
 
 /** Cas limite : caméra déjà utilisée par une autre application. */
@@ -143,9 +172,10 @@ test("caméra déjà utilisée : message adapté", async ({ page }) => {
   await failCameraWith(page, "NotReadableError");
   await openCamera(page);
 
-  await expect(page.getByRole("alert").filter({ hasText: "caméra" })).toContainText(
-    "déjà utilisée"
-  );
+  const alert = page.getByRole("alert").filter({ hasText: "caméra" });
+  await expect(alert).toContainText("déjà utilisée");
+  await expect(alert).not.toContainText("import");
+  await expect(page.getByRole("button", { name: "Réessayer" })).toBeVisible();
 });
 
 /** Cas limite : navigateur intégré à une application, sans accès caméra. */
@@ -155,9 +185,10 @@ test("navigateur sans caméra : proposer Safari ou Chrome", async ({ page }) => 
   });
   await openCamera(page);
 
-  await expect(page.getByRole("alert").filter({ hasText: "caméra" })).toContainText(
-    "Safari ou Chrome"
-  );
+  const alert = page.getByRole("alert").filter({ hasText: "caméra" });
+  await expect(alert).toContainText("Safari ou Chrome");
+  await expect(alert).not.toContainText("import");
+  await expect(page.getByRole("button", { name: "Importer une photo" })).toHaveCount(0);
 });
 
 /**

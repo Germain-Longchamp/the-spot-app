@@ -11,6 +11,7 @@ import { SupabaseJobStore, SupabaseLike } from "../../print-agent/src/supabase-s
 import { mockGuestBackend, mockPhotoBackend } from "./support/guest-mocks";
 import { stripes } from "./support/images";
 import { TestDb } from "./support/test-db";
+import { takePhoto } from "./support/camera";
 
 // SCRUM-72 — The admin chooses the print title's font among four. A print
 // keeps the font it was requested with; the subtitle stays in Inter capitals.
@@ -372,12 +373,8 @@ test.describe("côté invité", () => {
     await mockGuestBackend(page, { event: { name: "Salon démo", frame_font: "abril" } });
     await mockPhotoBackend(page);
     await page.goto("/e/jeton-de-test");
-    await page.getByRole("button", { name: "Importer une photo" }).waitFor();
-    await page.getByLabel("Choisir une photo").setInputFiles({
-      name: "p.png",
-      mimeType: "image/png",
-      buffer: await stripes(800, 1000, [[200, 120, 90]]),
-    });
+    await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
+    await takePhoto(page, await stripes(800, 1000, [[200, 120, 90]]));
     const title = page.getByTestId("print-line1");
     await expect(title).toHaveText("Salon démo");
     await expect(title).toHaveAttribute("data-font", "abril");
@@ -388,12 +385,8 @@ test.describe("côté invité", () => {
     await mockGuestBackend(page, { event: { name: "Salon démo" } });
     await mockPhotoBackend(page);
     await page.goto("/e/jeton-de-test");
-    await page.getByRole("button", { name: "Importer une photo" }).waitFor();
-    await page.getByLabel("Choisir une photo").setInputFiles({
-      name: "p.png",
-      mimeType: "image/png",
-      buffer: await stripes(800, 1000, [[200, 120, 90]]),
-    });
+    await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
+    await takePhoto(page, await stripes(800, 1000, [[200, 120, 90]]));
     await expect(page.getByTestId("print-line1")).toHaveAttribute("data-font", "inter");
   });
 });
