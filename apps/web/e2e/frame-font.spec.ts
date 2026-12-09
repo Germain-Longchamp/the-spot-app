@@ -319,8 +319,7 @@ test.describe("côté serveur de l'admin", () => {
 
 test.describe("écran de l'admin", () => {
   async function openEvent(page: import("@playwright/test").Page, query = "") {
-    await page.goto(DEV + query);
-    await page.getByTestId("admin-event").getByRole("button", { expanded: false }).click();
+    await page.goto(`${DEV}/evenements/11111111-1111-4111-8111-111111111111/tirage${query}`);
     return page.getByRole("form", { name: "Texte du cadre" });
   }
 

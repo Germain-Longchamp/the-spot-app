@@ -355,8 +355,7 @@ test.describe("côté serveur de l'admin", () => {
 test.describe("écran de l'admin", () => {
   type Page = import("@playwright/test").Page;
   async function openEvent(page: Page, query = "?evenement=ferme") {
-    await page.goto(DEV + query);
-    await page.getByTestId("admin-event").getByRole("button", { expanded: false }).click();
+    await page.goto(`${DEV}/evenements/11111111-1111-4111-8111-111111111111/donnees${query}`);
     return page.getByRole("region", { name: "Suppression des données" });
   }
 
@@ -379,7 +378,7 @@ test.describe("écran de l'admin", () => {
     const report = page.getByTestId("purge-report");
     await expect(report).toContainText("3 photos (5 fichiers), 2 tirages et 2 invités supprimés.");
     await expect(report).toContainText("Son QR code ne mène plus à rien.");
-    await expect(page.getByTestId("admin-event")).toContainText("Données supprimées");
+    await expect(page.getByTestId("event-state")).toHaveText("Données supprimées");
     await expect(page.getByRole("region", { name: "Export des photos" })).toHaveCount(0);
     await expect(page.getByTestId("purge-calls")).toHaveText("1");
   });
@@ -422,10 +421,12 @@ test.describe("écran de l'admin", () => {
   });
 
   test("événement déjà purgé : ni QR, ni export, ni réglage", async ({ page }) => {
-    await page.goto(DEV + "?evenement=purge");
-    await page.getByTestId("admin-event").getByRole("button", { expanded: false }).click();
+    await page.goto(`${DEV}/evenements/11111111-1111-4111-8111-111111111111/donnees?evenement=purge`);
     await expect(page.getByTestId("purge-report")).toContainText("supprimées le 20 juillet 2027");
     await expect(page.getByRole("region", { name: "Export des photos" })).toHaveCount(0);
     await expect(page.getByRole("form", { name: "Texte du cadre" })).toHaveCount(0);
+    // Read only: no tab, no quick action.
+    await expect(page.getByRole("navigation", { name: "Rubriques de l'événement" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Afficher le QR code" })).toHaveCount(0);
   });
 });

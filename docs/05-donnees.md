@@ -66,6 +66,9 @@ Journal des actions sensibles : suppression de photo, purge, lancement ou annula
 ### `admin_actions` (SCRUM-49)
 Trace de l'espace admin : `event_id`, `action` (`create_event`, `reset_operator_link`, `set_frame_title`, `export_photos`, `purge_event`, `set_frame_font`), `details` (compte rendu de la purge : nombre de photos, tirages, invités, fichiers), `admin_user_id` (compte Supabase, jamais l'email), `created_at`. Aucun accès client. `events.creation_key` rend la création idempotente (double appui, nouvel essai).
 
+### Lectures de l'espace admin (SCRUM-74)
+`admin_list_events(recherche, état, tri, page, taille)` : une page d'événements (25), avec le total, filtrée par nom (sans tenir compte de la casse) ou par code court exact, par état (`open`, `closed`, `purging`, `purged`), triée par date (défaut), nom ou dernière activité ; chaque ligne porte le nombre de photos, de tirages imprimés et la dernière activité. `admin_event_overview(id)` : photos (dont publiées), invités, tirages par statut, limite et impressions restantes, dernière activité, dernier signe de vie de l'agent et état de l'imprimante ; vide pour un événement inconnu. Uniquement des nombres et des dates, aucune photo ni donnée d'invité. Index ajoutés : `photos(event_id, created_at)`, `print_jobs(event_id, created_at)`, `events(created_at)`. Exécutables par le rôle service seulement ; RLS inchangée.
+
 ## Règles d'accès (RLS)
 
 À écrire dans la même migration que chaque table. Principe :
@@ -73,7 +76,7 @@ Trace de l'espace admin : `event_id`, `action` (`create_event`, `reset_operator_
 | Acteur | Droits |
 |---|---|
 | Invité (session anonyme) | Lit l'événement de son token ; crée et lit **ses propres** photos et jobs ; lit les photos **publiées** de son événement si la galerie est visible ; aucun accès aux autres événements |
-| Admin (compte email dont l'adresse confirmée est dans `ADMIN_EMAILS`) | Liste et crée les événements, remplace un lien opérateur, exporte les photos (SCRUM-33), via le serveur seulement (`admin_create_event`, `admin_reset_operator_link`, `admin_export_photos`, réservées au rôle service) |
+| Admin (compte email dont l'adresse confirmée est dans `ADMIN_EMAILS`) | Liste et crée les événements, remplace un lien opérateur, exporte les photos (SCRUM-33), lit la liste paginée et les chiffres d'un événement (SCRUM-74), via le serveur seulement (`admin_create_event`, `admin_reset_operator_link`, `admin_export_photos`, `admin_list_events`, `admin_event_overview`, réservées au rôle service) |
 | Opérateur | Lit et agit sur son événement : jobs, photos, réglages, suppression (l'export est réservé aux admins) |
 | Agent | Lit les jobs autorisés de son événement, met à jour leur statut, écrit son heartbeat ; ne lit jamais d'autres événements |
 | Anonyme sans token | Aucun accès |

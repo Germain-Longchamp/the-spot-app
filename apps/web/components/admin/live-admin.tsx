@@ -1,17 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import {
-  createEventAction,
-  exportPhotosAction,
-  purgeEventAction,
-  resetOperatorLinkAction,
-  setFrameFontAction,
-  setFrameTitleAction,
-} from "@/app/admin/actions";
-import { AdminEvents } from "@/components/admin/admin-events";
+import type { ReactNode } from "react";
+import { AdminShell } from "@/components/admin/admin-shell";
 import { AdminDenied } from "@/components/admin/admin-login";
-import type { AdminEvent } from "@/lib/admin/events";
 import { createClient } from "@/lib/supabase/client";
 
 function useSignOut() {
@@ -22,38 +14,12 @@ function useSignOut() {
   };
 }
 
-export function LiveAdminEvents({ events, email }: { events: AdminEvent[]; email: string }) {
-  const router = useRouter();
-  const signOut = useSignOut();
-
+/** The admin's frame, signed in for real. */
+export function LiveAdminShell({ email, children }: { email: string; children: ReactNode }) {
   return (
-    <AdminEvents
-      events={events}
-      email={email}
-      onCreate={async (input) => {
-        const outcome = await createEventAction(input);
-        router.refresh();
-        return outcome;
-      }}
-      onReset={resetOperatorLinkAction}
-      onFrameTitle={async (eventId, title) => {
-        const outcome = await setFrameTitleAction(eventId, title);
-        router.refresh();
-        return outcome;
-      }}
-      onFrameFont={async (eventId, font) => {
-        const outcome = await setFrameFontAction(eventId, font);
-        router.refresh();
-        return outcome;
-      }}
-      onExport={exportPhotosAction}
-      onPurge={async (eventId, confirmName) => {
-        const outcome = await purgeEventAction(eventId, confirmName);
-        router.refresh();
-        return outcome;
-      }}
-      onSignOut={signOut}
-    />
+    <AdminShell base="/admin" email={email} onSignOut={useSignOut()}>
+      {children}
+    </AdminShell>
   );
 }
 
