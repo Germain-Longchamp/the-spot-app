@@ -4,7 +4,7 @@ import { Logo } from "@/components/ui/logo";
 
 interface Props {
   /** Shown top left, always visible: the way back (UX rule 8). */
-  back?: { label: string; onClick: () => void };
+  back?: { label: string; onClick: () => void; icon?: ReactNode };
   title?: string;
   children: ReactNode;
   /** Pinned to the bottom of the screen, within thumb reach. */
@@ -37,7 +37,7 @@ export function Screen({ back, title, children, footer, stepKey, fit = false, as
             onClick={back.onClick}
             className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-xl px-2 font-semibold transition-transform active:scale-95"
           >
-            <ArrowLeftIcon size={22} />
+            {back.icon ?? <ArrowLeftIcon size={22} />}
             {back.label}
           </button>
         ) : (

@@ -9,7 +9,7 @@ import { PrintZoom } from "@/components/guest/print-zoom";
 import { PrinterStatus } from "@/components/printer-status";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
-import { CameraIcon, GalleryIcon, PencilIcon, PrinterIcon } from "@/components/ui/icons";
+import { CameraIcon, GalleryIcon, PrinterIcon } from "@/components/ui/icons";
 import { Switch } from "@/components/ui/switch";
 import { sendPhoto } from "@/lib/guest/send-photo";
 import { BAND, cleanLine, FrameFont, FrameText, stripUnprintable } from "@/lib/print/layout";
@@ -263,14 +263,19 @@ export function PhotoPreview({
 
   // Everything the guest needs to decide sits in the bar, next to the
   // buttons: never under the fold (UX rule 1, SCRUM-52). Kept short, so the
-  // print gets the room (SCRUM-66): the printer status goes up in the header.
-  // Writing the texts takes the bar's place, the print stays in sight.
+  // print gets all the room left (SCRUM-66, 75): the printer's badge goes up
+  // in the header, the texts open from a pencil on the print. Writing them
+  // takes the bar's place, the print stays in sight and follows each key.
   return (
     <Screen
       stepKey="review"
       fit
-      back={{ label: "Reprendre", onClick: onDone }}
-      aside={<PrinterStatus eventId={eventId} compact />}
+      back={{
+        label: "Reprendre la photo",
+        icon: <CameraIcon size={22} />,
+        onClick: onAnother ?? onDone,
+      }}
+      aside={<PrinterStatus eventId={eventId} inHeader />}
       footer={
         editing ? (
           <FrameTextEditor
@@ -293,21 +298,6 @@ export function PhotoPreview({
             </p>
           )}
           {error && <ErrorMessage>{error}</ErrorMessage>}
-
-          <button
-            type="button"
-            data-testid="frame-text-edit"
-            onClick={() => setEditing(true)}
-            aria-label={`Modifier votre texte : ${frame.line1}${frame.line2 ? `, ${frame.line2}` : ""}`}
-            className="flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 text-left transition-transform active:scale-[0.98]"
-          >
-            <PencilIcon size={16} className="shrink-0 text-accent" />
-            <span className="min-w-0 flex-1 truncate font-semibold text-accent">
-              {frame.line1}
-              {frame.line2 ? ` · ${frame.line2}` : ""}
-            </span>
-            <span className="shrink-0 text-sm font-semibold underline underline-offset-4">Modifier</span>
-          </button>
 
           {galleryEnabled && (
             <div className="relative">
@@ -342,22 +332,37 @@ export function PhotoPreview({
           >
             Imprimer
           </Button>
-          <button
-            type="button"
-            onClick={validate}
-            className="-my-1 min-h-11 self-center px-4 font-semibold text-muted underline underline-offset-4 transition-transform active:scale-95"
-          >
-            {error ? "Réessayer sans imprimer" : "Valider sans imprimer"}
-          </button>
+          {/* For a photo the guest does not want printed right away (Germain,
+              2026-12-09): sent and kept, printable later from their photos. */}
+          <div className="-mt-1 flex flex-col items-center">
+            <button
+              type="button"
+              onClick={validate}
+              aria-describedby="keep-for-later-hint"
+              className="min-h-10 px-4 font-semibold text-foreground underline underline-offset-4 transition-transform active:scale-95"
+            >
+              Garder pour plus tard
+            </button>
+            <p id="keep-for-later-hint" className="text-xs text-muted">
+              Vous pourrez l&apos;imprimer plus tard depuis vos photos.
+            </p>
+          </div>
         </>
         )
       }
     >
       {url && (
         // The print on a grey table, so its white borders read as paper; the
-        // table spans the screen, the print gets all its width.
-        <div className="-mx-4 flex min-h-0 flex-1 bg-divider/60 p-3">
-          <PrintPreview src={url} fit frame={frame} onOpen={() => setZoomed(true)} />
+        // table fills the room between header and bar (SCRUM-75), the print
+        // gets all of it.
+        <div className="-mx-4 -mb-4 -mt-2 flex min-h-0 flex-1 bg-divider/60 p-2">
+          <PrintPreview
+            src={url}
+            fit
+            frame={frame}
+            onOpen={() => setZoomed(true)}
+            onEditText={editing ? undefined : () => setEditing(true)}
+          />
         </div>
       )}
       {url && zoomed && <PrintZoom src={url} frame={frame} onClose={closeZoom} />}

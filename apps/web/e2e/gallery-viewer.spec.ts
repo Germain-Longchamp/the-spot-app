@@ -320,6 +320,9 @@ test("ma photo jamais imprimée : « Imprimer », l'état de l'imprimante, puis 
   const { album } = await openGallery(page, ["m"], { mine: ["m"] });
   await tiles(page).first().click();
   await expect(page.getByTestId("printer-status")).toBeVisible();
+  // The guest's one-line badge, as everywhere (SCRUM-75).
+  await expect(page.getByTestId("printer-status")).toHaveText("Prête");
+  await expect(page.getByTestId("printer-status").getByTestId("printer-dot")).toHaveClass(/bg-success/);
 
   const print = page.getByRole("button", { name: "Imprimer", exact: true });
   await print.dblclick();

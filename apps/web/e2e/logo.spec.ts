@@ -139,7 +139,7 @@ test("après l'aperçu de la photo : l'icône seule, au-dessus de 16 px", async 
   await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
   await takePhoto(page, PNG);
   await expect(page.getByRole("img", { name: "Votre photo" })).toBeVisible();
-  await page.getByRole("button", { name: "Valider sans imprimer" }).click();
+  await page.getByRole("button", { name: "Garder pour plus tard" }).click();
   await expect(page.getByRole("button", { name: "Prendre une autre photo" })).toBeVisible();
 
   await expect(logo(page)).toHaveAttribute("src", /icone-couleur\.svg$/);

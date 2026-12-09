@@ -172,7 +172,7 @@ test("une photo publiée part avec sa vignette, une photo privée sans", async (
   await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
   await takePhoto(page, PNG);
   await page.getByRole("checkbox", { name: "Ajouter à la galerie" }).check();
-  await page.getByRole("button", { name: "Valider sans imprimer" }).click();
+  await page.getByRole("button", { name: "Garder pour plus tard" }).click();
   await expect(page.getByText("ajoutée à la galerie")).toBeVisible();
 
   const paths = calls.uploads.map((upload) => upload.path);
@@ -190,7 +190,7 @@ test("une photo non publiée n'envoie pas de vignette", async ({ page }) => {
   await takePhoto(page, PNG);
   // Shared by default since SCRUM-63: the guest unticks it.
   await page.getByRole("checkbox", { name: "Ajouter à la galerie" }).uncheck();
-  await page.getByRole("button", { name: "Valider sans imprimer" }).click();
+  await page.getByRole("button", { name: "Garder pour plus tard" }).click();
   await expect(page.getByText("Votre photo est bien envoyée.")).toBeVisible();
 
   expect(calls.uploads).toHaveLength(1);

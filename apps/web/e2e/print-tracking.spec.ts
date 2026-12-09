@@ -84,9 +84,7 @@ test("après « Imprimer », l'état de la demande et de l'imprimante sont visib
   await expect(tracking(page)).toContainText(
     "En attente de validation par l'équipe"
   );
-  await expect(page.getByTestId("printer-status")).toContainText(
-    "L'imprimante est connectée"
-  );
+  await expect(page.getByTestId("printer-status")).toHaveText("Prête");
   await expect(page.locator("body")).not.toContainText(RAW);
   expect(photo.registers).toHaveLength(1);
 });

@@ -26,7 +26,7 @@ test("galerie pas encore ouverte : l'option est proposée et l'invité est prév
   const calls = await openPreview(page, { gallery_enabled: true, gallery_visible: false });
 
   await checkbox(page).check();
-  await page.getByRole("button", { name: "Valider sans imprimer" }).click();
+  await page.getByRole("button", { name: "Garder pour plus tard" }).click();
 
   await expect(page.getByText("apparaîtra dans la galerie dès son ouverture")).toBeVisible();
   expect(calls.registers[0].p_published).toBe(true);
@@ -36,7 +36,7 @@ test("galerie ouverte : la photo est ajoutée à la galerie", async ({ page }) =
   const calls = await openPreview(page, { gallery_enabled: true, gallery_visible: true });
 
   await checkbox(page).check();
-  await page.getByRole("button", { name: "Valider sans imprimer" }).click();
+  await page.getByRole("button", { name: "Garder pour plus tard" }).click();
 
   await expect(page.getByText("ajoutée à la galerie")).toBeVisible();
   expect(calls.registers[0].p_published).toBe(true);
@@ -46,7 +46,7 @@ test("événement sans galerie : pas d'option, rien n'est publié", async ({ pag
   const calls = await openPreview(page, { gallery_enabled: false, gallery_visible: false });
 
   await expect(checkbox(page)).toHaveCount(0);
-  await page.getByRole("button", { name: "Valider sans imprimer" }).click();
+  await page.getByRole("button", { name: "Garder pour plus tard" }).click();
 
   await expect(page.getByText("Votre photo est bien envoyée.")).toBeVisible();
   expect(calls.registers[0].p_published).toBe(false);
@@ -62,7 +62,7 @@ test("échec réseau : la photo reste non publiée et l'invité peut réessayer"
   await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
   await takePhoto(page, PNG);
   await checkbox(page).check();
-  await page.getByRole("button", { name: "Valider sans imprimer" }).click();
+  await page.getByRole("button", { name: "Garder pour plus tard" }).click();
 
   await expect(
     page.getByRole("alert").filter({ hasText: "n'a pas pu être envoyée" })
@@ -70,7 +70,7 @@ test("échec réseau : la photo reste non publiée et l'invité peut réessayer"
   // Nothing recorded, so nothing published.
   expect(calls.registers).toEqual([]);
 
-  await page.getByRole("button", { name: "Réessayer sans imprimer" }).click();
+  await page.getByRole("button", { name: "Garder pour plus tard" }).click();
   await expect(page.getByText("ajoutée à la galerie")).toBeVisible();
   expect(calls.registers).toHaveLength(1);
   expect(calls.registers[0].p_published).toBe(true);

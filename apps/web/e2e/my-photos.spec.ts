@@ -300,9 +300,8 @@ test("imprimante hors ligne : visible sur « Vos tirages »", async ({ page }) =
   await openHome(page);
   await banner(page).click();
 
-  await expect(page.getByTestId("printer-status")).toContainText(
-    "L'impression est momentanément indisponible"
-  );
+  await expect(page.getByTestId("printer-status")).toHaveText("Indisponible");
+  await expect(page.getByTestId("printer-status")).toHaveAttribute("data-state", "offline");
 });
 
 test("après un rechargement, le bandeau est retrouvé", async ({ page }) => {

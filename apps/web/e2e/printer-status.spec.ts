@@ -28,8 +28,8 @@ test("imprimante connectée", async ({ page }) => {
   await page.route(RPC, (route) => answer(route, true));
   await page.goto("/dev/print-button");
 
-  await expect(indicator(page)).toHaveText("L'imprimante est connectée");
-  await expect(indicator(page).locator("span")).toHaveClass(/bg-success/);
+  await expect(indicator(page)).toHaveText("Prête");
+  await expect(indicator(page).getByTestId("printer-dot")).toHaveClass(/bg-success/);
 });
 
 /**
@@ -40,10 +40,8 @@ test("imprimante hors ligne", async ({ page }) => {
   await page.route(RPC, (route) => answer(route, false));
   await page.goto("/dev/print-button");
 
-  await expect(indicator(page)).toHaveText(
-    "L'impression est momentanément indisponible"
-  );
-  await expect(indicator(page).locator("span")).toHaveClass(/bg-danger/);
+  await expect(indicator(page)).toHaveText("Indisponible");
+  await expect(indicator(page).getByTestId("printer-dot")).toHaveClass(/bg-danger/);
 });
 
 test("l'indicateur est visible dès l'écran d'impression", async ({ page }) => {
@@ -120,9 +118,8 @@ test("sans réponse répétée, l'invité le sait", async ({ page }) => {
     await tick(page, () => calls);
   }
 
-  await expect(indicator(page)).toHaveText(
-    "Impossible de vérifier l'imprimante pour le moment"
-  );
+  // The phone's network, not the printer: never "Indisponible" (SCRUM-75).
+  await expect(indicator(page)).toHaveText("Non vérifiée");
 });
 
 test("aucun statut brut ni terme technique", async ({ page }) => {
