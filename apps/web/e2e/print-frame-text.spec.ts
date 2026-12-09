@@ -8,6 +8,7 @@ import { SupabaseJobStore, SupabaseLike } from "../../print-agent/src/supabase-s
 import { mockGuestBackend, mockPhotoBackend } from "./support/guest-mocks";
 import { inspect, near, plain, Rgb, stripes } from "./support/images";
 import { TestDb } from "./support/test-db";
+import { takePhoto } from "./support/camera";
 
 // SCRUM-60 — The band below the photo: the event's name (line 1, raspberry,
 // bold), an optional line 2 (grey capitals) and the The Spot icon, as drawn
@@ -210,12 +211,8 @@ test.describe("aperçu sur le téléphone", () => {
     await mockGuestBackend(page, { event: { name, gallery_enabled: true, gallery_visible: true } });
     await mockPhotoBackend(page);
     await page.goto("/e/jeton-de-test");
-    await page.getByRole("button", { name: "Importer une photo" }).waitFor();
-    await page.getByLabel("Choisir une photo").setInputFiles({
-      name: "p.png",
-      mimeType: "image/png",
-      buffer: await stripes(800, 1000, [[200, 120, 90]]),
-    });
+    await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
+    await takePhoto(page, await stripes(800, 1000, [[200, 120, 90]]));
     await expect(page.getByTestId("print-photo")).toBeVisible();
     // The screen's entrance animation moves and scales it: measure after.
     await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));

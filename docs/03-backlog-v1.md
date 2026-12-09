@@ -47,7 +47,7 @@ Priorités : High / Medium / Low · Criticité : 🟢 faible, 🟡 moyenne, 🔴
 |---|---|---|---|
 | SCRUM-27 | Afficher l'accueil de l'événement avec les actions principales | High | 🟢 |
 | SCRUM-17 | Prendre une photo avec la caméra du téléphone | Medium | 🟡 |
-| SCRUM-18 | Importer une photo depuis la galerie du téléphone | Medium | 🟡 |
+| SCRUM-18 | Importer une photo depuis la galerie du téléphone (retiré par SCRUM-73, 2026-12-09) | Medium | 🟡 |
 | SCRUM-19 | Prévisualiser la photo et choisir imprimer / ajouter à la galerie | Medium | 🟡 |
 | SCRUM-20 | Envoyer la photo de façon robuste (compression, reprise sur échec) | Medium | 🟡 |
 

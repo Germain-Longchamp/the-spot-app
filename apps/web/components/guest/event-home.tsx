@@ -2,12 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { HomePrintNotice } from "@/components/guest/home-print-notice";
 import { PhotoInfoLink, PhotoInfoNotice } from "@/components/guest/photo-info";
-import { ErrorMessage } from "@/components/ui/error-message";
 import {
   CameraIcon,
   ChevronRightIcon,
   GalleryIcon,
-  ImageIcon,
 } from "@/components/ui/icons";
 import { ICON_SIZE, IconTile } from "@/components/ui/icon-tile";
 import { Logo } from "@/components/ui/logo";
@@ -18,9 +16,6 @@ interface Props {
   event: GuestEvent;
   token: string;
   onTakePhoto?: () => void;
-  onImportPhoto?: () => void;
-  importing?: boolean;
-  importError?: string | null;
   /** The guest's prints, under the two actions (SCRUM-57). */
   banner?: ReactNode;
   /** Photos behind the gallery entry; null while unknown. */
@@ -40,50 +35,24 @@ export function eventDateText(date: string): string {
 }
 
 /**
- * One main action, one secondary (Alison's home, SCRUM-57): taking a photo
- * comes first, importing one stays a tap away. Both fit without scrolling,
- * down to a 320 x 568 phone.
+ * The one action of the home (SCRUM-73, Germain 2026-12-09): the prints are
+ * of photos taken at the event, there is no import any more. Alison's main
+ * action (SCRUM-57), first on screen down to a 320 x 568 phone.
  */
-function Action({
-  primary,
-  icon,
-  title,
-  hint,
-  onClick,
-  busy = false,
-}: {
-  primary: boolean;
-  icon: ReactNode;
-  title: string;
-  hint: string;
-  onClick?: () => void;
-  busy?: boolean;
-}) {
+function TakePhoto({ onClick }: { onClick?: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={busy}
-      aria-busy={busy}
-      data-variant={primary ? "primary" : "secondary"}
-      className={`flex items-center gap-4 rounded-[20px] text-left transition-transform duration-150 active:scale-[0.97] disabled:opacity-70 ${
-        primary
-          ? "min-h-[88px] bg-accent p-5 text-on-accent shadow-lift"
-          : "min-h-[72px] border-[1.5px] border-accent bg-surface px-5 py-4 text-accent"
-      }`}
+      data-variant="primary"
+      className="flex min-h-[88px] items-center gap-4 rounded-[20px] bg-accent p-5 text-left text-on-accent shadow-lift transition-transform duration-150 active:scale-[0.97]"
     >
-      <IconTile tint={primary ? "bg-surface/20" : "bg-background"}>
-        {busy ? (
-          <span aria-hidden="true" className="size-6 animate-spin rounded-full border-2 border-current border-t-transparent" />
-        ) : (
-          icon
-        )}
+      <IconTile tint="bg-surface/20">
+        <CameraIcon size={ICON_SIZE} />
       </IconTile>
       <span className="flex flex-col gap-0.5">
-        <span className={primary ? "text-lg font-bold" : "text-base font-semibold"}>
-          {busy ? "Patientez…" : title}
-        </span>
-        <span className={`text-[13px] ${primary ? "opacity-90" : "text-muted"}`}>{hint}</span>
+        <span className="text-lg font-bold">Prendre une photo</span>
+        <span className="text-[13px] opacity-90">Avec l&apos;appareil de votre téléphone</span>
       </span>
     </button>
   );
@@ -93,9 +62,6 @@ export function EventHome({
   event,
   token,
   onTakePhoto,
-  onImportPhoto,
-  importing = false,
-  importError = null,
   banner,
   galleryCount = null,
   children,
@@ -119,32 +85,14 @@ export function EventHome({
         )}
         <h1 className="break-words text-[1.75rem] font-bold leading-tight text-accent">{event.name}</h1>
         <p className="text-muted">
-          Prenez une photo ou choisissez-en une : on l&apos;imprime pour vous.
+          Prenez une photo : on l&apos;imprime pour vous.
         </p>
       </div>
 
-      <div className="flex flex-col gap-3">
-        <Action
-          primary
-          icon={<CameraIcon size={ICON_SIZE} />}
-          title="Prendre une photo"
-          hint="Avec l'appareil de votre téléphone"
-          onClick={onTakePhoto}
-        />
-        <Action
-          primary={false}
-          icon={<ImageIcon size={ICON_SIZE} />}
-          title="Importer une photo"
-          hint="Depuis vos photos"
-          onClick={onImportPhoto}
-          busy={importing}
-        />
-      </div>
+      <TakePhoto onClick={onTakePhoto} />
 
       {/* Only when printing is down: nothing when all is well (SCRUM-70). */}
       <HomePrintNotice eventId={event.id} />
-
-      {importError && <ErrorMessage>{importError}</ErrorMessage>}
 
       {banner}
 

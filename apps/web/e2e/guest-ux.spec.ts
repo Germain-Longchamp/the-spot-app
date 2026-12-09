@@ -1,6 +1,7 @@
 import { crc32, deflateSync } from "node:zlib";
 import { test, expect, Locator, Page } from "@playwright/test";
 import { json, mockGuestBackend, mockPhotoBackend, TEST_EVENT } from "./support/guest-mocks";
+import { takePhoto } from "./support/camera";
 
 /** The photo files sent, without the gallery thumbnails (shared by default, SCRUM-63). */
 const photoFiles = <T extends { path: string }>(uploads: T[]) =>
@@ -76,9 +77,7 @@ async function openReview(
   photoBackend: Parameters<typeof mockPhotoBackend>[1] = {}
 ) {
   const backend = await openHome(page, event, photoBackend);
-  await page
-    .getByLabel("Choisir une photo")
-    .setInputFiles({ name: "p.png", mimeType: "image/png", buffer: image });
+  await takePhoto(page, image);
   await expect(page.getByRole("img", { name: "Votre photo" })).toBeVisible();
   return backend;
 }
@@ -99,7 +98,7 @@ async function inView(page: Page, locator: Locator) {
  *   Then je vois le logo couleur, le nom de l'événement
  *   And une action principale et une secondaire, visibles sans défiler
  */
-test("accueil : logo couleur, nom, action principale et secondaire", async ({ page }) => {
+test("accueil : logo couleur, nom, une seule action", async ({ page }) => {
   await openHome(page);
   await expect(page.getByRole("img", { name: "The Spot Memories" })).toHaveAttribute(
     "src",
@@ -108,15 +107,10 @@ test("accueil : logo couleur, nom, action principale et secondaire", async ({ pa
   await expect(page.getByRole("heading", { name: TEST_EVENT.name })).toBeVisible();
 
   const take = page.getByRole("button", { name: "Prendre une photo" });
-  const load = page.getByRole("button", { name: "Importer une photo" });
   await expect(take).toHaveAttribute("data-variant", "primary");
-  await expect(load).toHaveAttribute("data-variant", "secondary");
-  const [a, b] = [await take.boundingBox(), await load.boundingBox()];
-  // The main action is the bigger one, and comes first.
-  expect(a!.height).toBeGreaterThan(b!.height);
-  expect(a!.y).toBeLessThan(b!.y);
+  // SCRUM-73: the only action, no import any more.
+  await expect(page.getByRole("button", { name: "Importer une photo" })).toHaveCount(0);
   await inView(page, take);
-  await inView(page, load);
 });
 
 /**
@@ -167,9 +161,7 @@ test("envoi : un écran dédié montre la progression", async ({ page }) => {
   await page.route("**/rest/v1/print_jobs?**", (route) => json(route, []));
   await mockPhotoBackend(page, { uploadDelayMs: 1500 });
   await page.goto(URL);
-  await page
-    .getByLabel("Choisir une photo")
-    .setInputFiles({ name: "p.png", mimeType: "image/png", buffer: PNG });
+  await takePhoto(page, PNG);
 
   await page.getByRole("button", { name: "Imprimer", exact: true }).click();
 
@@ -236,7 +228,7 @@ test("« Retour à l'accueil » ramène à l'accueil", async ({ page }) => {
 
   await page.getByRole("button", { name: "Retour à l'accueil" }).click();
 
-  await expect(page.getByRole("button", { name: "Importer une photo" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Prendre une photo" })).toBeVisible();
 });
 
 test("« Prendre une autre photo » ouvre directement la caméra", async ({ page }) => {
@@ -287,9 +279,7 @@ test("échec d'envoi : retour à l'aperçu, photo conservée, message et nouvel 
   await page.route("**/rest/v1/photos?**", (route) => json(route, []));
   await mockPhotoBackend(page, { uploadFailures: 5 });
   await page.goto(URL);
-  await page
-    .getByLabel("Choisir une photo")
-    .setInputFiles({ name: "p.png", mimeType: "image/png", buffer: PNG });
+  await takePhoto(page, PNG);
 
   await page.getByRole("button", { name: "Imprimer", exact: true }).click();
 

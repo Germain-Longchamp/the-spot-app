@@ -2,6 +2,7 @@ import { test, expect, Page } from "@playwright/test";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { mockGuestBackend, mockPhotoBackend } from "./support/guest-mocks";
+import { takePhoto } from "./support/camera";
 
 const URL = "/e/jeton-de-test";
 const NAME = "The Spot Memories";
@@ -102,7 +103,6 @@ for (const size of [
     for (const target of [
       logo(page),
       page.getByRole("button", { name: "Prendre une photo" }),
-      page.getByRole("button", { name: "Importer une photo" }),
     ]) {
       const box = await target.boundingBox();
       expect(box!.y).toBeGreaterThanOrEqual(0);
@@ -136,10 +136,8 @@ test("après l'aperçu de la photo : l'icône seule, au-dessus de 16 px", async 
   await mockGuestBackend(page);
   await mockPhotoBackend(page);
   await page.goto(URL);
-  await page.getByRole("button", { name: "Importer une photo" }).waitFor();
-  await page
-    .getByLabel("Choisir une photo")
-    .setInputFiles({ name: "p.png", mimeType: "image/png", buffer: PNG });
+  await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
+  await takePhoto(page, PNG);
   await expect(page.getByRole("img", { name: "Votre photo" })).toBeVisible();
   await page.getByRole("button", { name: "Valider sans imprimer" }).click();
   await expect(page.getByRole("button", { name: "Prendre une autre photo" })).toBeVisible();

@@ -4,11 +4,13 @@ import { mockGuestBackend } from "./support/guest-mocks";
 const URL = "/e/jeton-de-test";
 
 /**
- * Scenario: Accueil nominal
- *   Then je vois le nom de l'événement
- *   And les boutons "Prendre une photo" et "Importer une photo"
+ * SCRUM-73 — Scenario: Accueil sans import
+ *   Given un invité sur l'accueil d'un événement ouvert
+ *   When la page s'affiche
+ *   Then il voit « Prendre une photo »
+ *   And il ne voit ni « Importer une photo » ni aucun moyen de choisir un fichier
  */
-test("accueil nominal", async ({ page }) => {
+test("accueil sans import", async ({ page }) => {
   await mockGuestBackend(page);
   await page.goto(URL);
 
@@ -18,29 +20,26 @@ test("accueil nominal", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Prendre une photo" })
   ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Importer une photo" })
-  ).toBeVisible();
+  await expect(page.getByText("Prenez une photo : on l'imprime pour vous.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Importer une photo" })).toHaveCount(0);
+  await expect(page.getByText(/importer|choisissez-en une/i)).toHaveCount(0);
+  await expect(page.locator("input[type=file]")).toHaveCount(0);
 });
 
 /**
- * SCRUM-57 — Scenario: Hiérarchie des actions
- *   Then "Prendre une photo" est le bouton principal et "Importer une photo" le bouton secondaire
- *   And les deux sont visibles sans défilement sur un téléphone de 320 x 568
+ * SCRUM-57, revu par SCRUM-73 — « Prendre une photo », seule action,
+ * principale et visible sans défiler sur un téléphone de 320 x 568.
  */
-test("action principale et secondaire, visibles sans défiler sur 320 x 568", async ({ page }) => {
+test("une seule action, visible sans défiler sur 320 x 568", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await mockGuestBackend(page, { event: { event_date: "2027-01-21" } });
   await page.goto(URL);
 
   const take = page.getByRole("button", { name: "Prendre une photo" });
-  const load = page.getByRole("button", { name: "Importer une photo" });
   await expect(take).toHaveAttribute("data-variant", "primary");
-  await expect(load).toHaveAttribute("data-variant", "secondary");
   await expect(take).toContainText("Avec l'appareil de votre téléphone");
-  await expect(load).toContainText("Depuis vos photos");
   await expect(take).toBeInViewport({ ratio: 1 });
-  await expect(load).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
 });
 
 /**

@@ -10,6 +10,7 @@
 | Quota et échecs | Un échec reste compté, une annulation rend l'impression |
 | Accès opérateur | Lien secret, seul le hash est stocké |
 | Validation des impressions | L'opérateur lance chaque job ; « Réessayer » relance directement |
+| Import de photo (SCRUM-73) | Retiré (Germain, 2026-12-09) : l'invité ne peut que prendre une photo avec la caméra de l'application ; les tirages sont des souvenirs de l'événement. Pas de solution de secours si la caméra est indisponible (aucun cas rencontré aux essais) : message et « Réessayer ». Photos importées avant : conservées. Contrôle serveur de l'origine de la photo hors périmètre |
 | Impression automatique (SCRUM-71) | Au choix de l'opérateur, dans son panneau : « Validation de chaque tirage » (par défaut pour un nouvel événement) ou « Impression automatique », où chaque demande reçoit le feu vert dès sa création. Les photos partent alors sans être vues : risque accepté par Germain (2026-12-07). Verrou, ordre d'arrivée, pause, limite et STUCK inchangés ; une demande reste annulable tant qu'elle n'a pas commencé |
 | Galerie | Suppression d'une photo par un administrateur, pas de modération préalable |
 | Export | Zip simple, un dossier par événement, tous les admins peuvent exporter |

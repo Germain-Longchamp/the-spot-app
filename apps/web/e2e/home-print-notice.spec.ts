@@ -41,15 +41,14 @@ test("rien à signaler : aucun message", async ({ page }) => {
  *   Given l'ordinateur d'impression ne donne plus signe de vie depuis 60 secondes
  *   When un invité ouvre l'accueil
  *   Then il lit « L'impression est momentanément indisponible. Vous pouvez quand même prendre vos photos. »
- *   And « Prendre une photo » et « Importer une photo » restent utilisables
+ *   And « Prendre une photo » reste utilisable
  */
-test("impression indisponible : le message, et les deux actions restent utilisables", async ({ page }) => {
+test("impression indisponible : le message, et « Prendre une photo » reste utilisable", async ({ page }) => {
   const notice = await openHome(page, { printerOnline: false });
   await expect(notice).toHaveText(
     "L'impression est momentanément indisponible. Vous pouvez quand même prendre vos photos."
   );
   await expect(page.getByRole("button", { name: "Prendre une photo" })).toBeEnabled();
-  await expect(page.getByRole("button", { name: "Importer une photo" })).toBeEnabled();
   await page.getByRole("button", { name: "Prendre une photo" }).click();
   await expect(page.getByTestId("home-print-notice")).toHaveCount(0);
 });
@@ -131,13 +130,12 @@ test("réseau coupé après un message : le message reste", async ({ page }) => 
  * Cas limite : petit téléphone (320 × 568) : les deux actions restent visibles
  * sans défiler, message compris.
  */
-test("320 × 568 : les deux actions et le message visibles sans défiler", async ({ page }) => {
+test("320 × 568 : l'action et le message visibles sans défiler", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const notice = await openHome(page, { printerOnline: false });
   await expect(notice).toHaveText(HOME_NOTICES.unavailable);
   for (const locator of [
     page.getByRole("button", { name: "Prendre une photo" }),
-    page.getByRole("button", { name: "Importer une photo" }),
     notice,
   ]) {
     await expect(locator).toBeInViewport({ ratio: 1 });

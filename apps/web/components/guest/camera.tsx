@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Screen } from "@/components/guest/screen";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
-import { CloseIcon, ImageIcon, SwitchCameraIcon } from "@/components/ui/icons";
+import { CloseIcon, RefreshIcon, SwitchCameraIcon } from "@/components/ui/icons";
 import { centerCrop, PHOTO_RATIO } from "@/lib/print/layout";
 
 type Facing = "environment" | "user";
@@ -14,10 +14,10 @@ const JPEG_QUALITY = 0.92;
 
 const messages: Record<"denied" | "unavailable" | "busy", string> = {
   denied:
-    "Sans l'accès à la caméra, vous ne pouvez pas prendre de photo ici. Pour l'autoriser, ouvrez les réglages du site dans votre navigateur. Vous pouvez aussi importer une photo.",
+    "Sans l'accès à la caméra, vous ne pouvez pas prendre de photo. Pour l'autoriser, ouvrez les réglages du site dans votre navigateur (l'icône à côté de l'adresse), puis touchez « Réessayer ».",
   unavailable:
-    "La caméra n'est pas disponible dans cette application. Ouvrez ce lien dans Safari ou Chrome, ou importez une photo.",
-  busy: "La caméra est déjà utilisée par une autre application. Fermez-la, puis réessayez, ou importez une photo.",
+    "La caméra n'est pas disponible dans cette application. Ouvrez ce lien dans Safari ou Chrome pour prendre votre photo.",
+  busy: "La caméra est déjà utilisée par une autre application. Fermez-la, puis touchez « Réessayer ».",
 };
 
 function stateForError(error: unknown): CameraState {
@@ -30,16 +30,22 @@ function stateForError(error: unknown): CameraState {
 interface Props {
   onCapture: (photo: Blob) => void;
   onCancel: () => void;
-  onImport?: () => void;
 }
 
-export function Camera({ onCapture, onCancel, onImport }: Props) {
+/**
+ * The only way to get a photo (SCRUM-73, Germain 2026-12-09): no import, the
+ * prints are of photos taken at the event. When the camera cannot start, the
+ * guest reads how to fix it and tries again.
+ */
+export function Camera({ onCapture, onCancel }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<CameraState>("starting");
   const [facing, setFacing] = useState<Facing>("environment");
   const [canSwitch, setCanSwitch] = useState(false);
   // A white flash on capture: the guest sees the photo was taken.
   const [flash, setFlash] = useState(0);
+  // "Réessayer": asks the browser for the camera again.
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let stream: MediaStream | null = null;
@@ -83,7 +89,7 @@ export function Camera({ onCapture, onCancel, onImport }: Props) {
       active = false;
       stream?.getTracks().forEach((track) => track.stop());
     };
-  }, [facing]);
+  }, [facing, attempt]);
 
   function capture() {
     const source = video.current;
@@ -118,8 +124,8 @@ export function Camera({ onCapture, onCancel, onImport }: Props) {
         back={{ label: "Retour", onClick: onCancel }}
         title="Caméra indisponible"
         footer={
-          <Button icon={<ImageIcon size={20} />} onClick={onImport}>
-            Importer une photo
+          <Button icon={<RefreshIcon size={20} />} onClick={() => setAttempt((n) => n + 1)}>
+            Réessayer
           </Button>
         }
       >

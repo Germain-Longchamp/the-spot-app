@@ -3,6 +3,7 @@ import { mockGuestBackend, mockPhotoBackend } from "./support/guest-mocks";
 import { mockGallery } from "./support/gallery-mocks";
 import { json } from "./support/guest-mocks";
 import { stripes } from "./support/images";
+import { takePhoto } from "./support/camera";
 
 // SCRUM-65 — What the guest sees on the phone is what will be printed: the
 // frame of the camera in 4:5, the preview as the Polaroid page.
@@ -83,35 +84,30 @@ test("photo prise : la zone du viseur, dans le cadre Polaroid", async ({ page })
 });
 
 /**
- * Scenario: Photo importée recadrée au centre
- *   Given j'importe une photo en 4:3 en paysage
- *   When l'aperçu s'affiche
- *   Then je vois sa partie centrale en 4:5 vertical, sans bandes blanches dans la photo
+ * Scenario: Caméra en paysage, photo en 4:5
+ *   (SCRUM-73 : plus d'import, la caméra cadre déjà en 4:5, SCRUM-65)
+ *   Given la caméra filme en 4:3 paysage
+ *   When l'invité prend la photo
+ *   Then il voit la partie centrale en 4:5 vertical, sans bandes blanches
+ *   And la photo envoyée est déjà en 4:5, gardée entière
  */
-test("photo importée en paysage : sa partie centrale en 4:5", async ({ page }) => {
+test("caméra en paysage : la partie centrale en 4:5", async ({ page }) => {
   await mockGuestBackend(page, { event: { gallery_enabled: true, gallery_visible: true } });
   const calls = await mockPhotoBackend(page);
   await page.goto(HOME);
-  await page.getByRole("button", { name: "Importer une photo" }).waitFor();
   const landscape = await stripes(800, 600, [[220, 30, 30], [30, 180, 60], [30, 60, 220]]);
-  await page
-    .getByLabel("Choisir une photo")
-    .setInputFiles({ name: "paysage.png", mimeType: "image/png", buffer: landscape });
+  await takePhoto(page, landscape);
 
   const photo = page.getByTestId("print-photo");
   await expect(photo).toBeVisible();
   expect(await ratioOf(page, "print-photo")).toBeCloseTo(0.8, 2);
-  // The whole photo is cut to the window from its centre, never letterboxed.
   expect(await photo.evaluate((img) => getComputedStyle(img).objectFit)).toBe("cover");
-  expect(await photo.evaluate((img) => getComputedStyle(img).objectPosition)).toBe("50% 50%");
 
   await page.getByRole("button", { name: "Valider sans imprimer" }).click();
   await expect(page.getByRole("button", { name: "Prendre une autre photo" })).toBeVisible();
   const sent = calls.registers[0];
-  expect([sent.p_width, sent.p_height]).toEqual([800, 600]);
-  expect(sent.p_crop_x).toBeCloseTo(0.2);
-  expect(sent.p_crop_w).toBeCloseTo(0.6);
-  expect(sent).toMatchObject({ p_crop_y: 0, p_crop_h: 1 });
+  expect(Number(sent.p_width) / Number(sent.p_height)).toBeCloseTo(0.8, 2);
+  expect(sent).toMatchObject({ p_crop_x: 0, p_crop_y: 0, p_crop_w: 1, p_crop_h: 1 });
 });
 
 test("petit écran 320 × 568 : aperçu et actions sans défiler", async ({ page }) => {
@@ -119,12 +115,8 @@ test("petit écran 320 × 568 : aperçu et actions sans défiler", async ({ page
   await mockGuestBackend(page, { event: { gallery_enabled: true, gallery_visible: true } });
   await mockPhotoBackend(page);
   await page.goto(HOME);
-  await page.getByRole("button", { name: "Importer une photo" }).waitFor();
-  await page.getByLabel("Choisir une photo").setInputFiles({
-    name: "p.png",
-    mimeType: "image/png",
-    buffer: await stripes(600, 800, [[200, 120, 90]]),
-  });
+  await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
+  await takePhoto(page, await stripes(600, 800, [[200, 120, 90]]));
 
   await expect(page.getByTestId("print-page")).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: "Imprimer", exact: true })).toBeInViewport({ ratio: 1 });
@@ -156,12 +148,8 @@ async function openReview(page: Page, galleryVisible = true) {
   await mockGuestBackend(page, { event: { gallery_enabled: true, gallery_visible: galleryVisible } });
   await mockPhotoBackend(page);
   await page.goto(HOME);
-  await page.getByRole("button", { name: "Importer une photo" }).waitFor();
-  await page.getByLabel("Choisir une photo").setInputFiles({
-    name: "p.png",
-    mimeType: "image/png",
-    buffer: await stripes(800, 1000, [[200, 120, 90], [40, 90, 160]]),
-  });
+  await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
+  await takePhoto(page, await stripes(800, 1000, [[200, 120, 90], [40, 90, 160]]));
   await expect(page.getByTestId("print-photo")).toBeVisible();
   // The screen's entrance animation moves and scales it: measure after.
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));
@@ -226,12 +214,8 @@ test("imprimante hors ligne : le message entier reste lisible dans l'en-tête, s
   await mockGuestBackend(page, { event: { gallery_enabled: true, gallery_visible: true } });
   await mockPhotoBackend(page, { printerOnline: false });
   await page.goto(HOME);
-  await page.getByRole("button", { name: "Importer une photo" }).waitFor();
-  await page.getByLabel("Choisir une photo").setInputFiles({
-    name: "p.png",
-    mimeType: "image/png",
-    buffer: await stripes(800, 1000, [[200, 120, 90]]),
-  });
+  await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
+  await takePhoto(page, await stripes(800, 1000, [[200, 120, 90]]));
 
   const status = page.locator("header").getByTestId("printer-status");
   await expect(status).toHaveText("L'impression est momentanément indisponible");
