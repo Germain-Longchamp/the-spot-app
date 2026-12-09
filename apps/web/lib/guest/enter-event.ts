@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { reportError, setErrorEvent } from "@/lib/errors/report";
+import { frameFontOf, type FrameFont } from "@/lib/print/layout";
 
 export interface GuestEvent {
   id: string;
@@ -12,6 +13,8 @@ export interface GuestEvent {
   galleryVisible: boolean;
   /** Line 1 of the print's band: the organiser's text, or the name (SCRUM-62). */
   frameTitle: string;
+  /** The title's font on the print (SCRUM-72). */
+  frameFont: FrameFont;
 }
 
 export type EntryOutcome =
@@ -63,6 +66,7 @@ export async function enterEvent(
         galleryEnabled: data.event.gallery_enabled ?? false,
         galleryVisible: data.event.gallery_visible,
         frameTitle: data.event.frame_title || data.event.name,
+        frameFont: frameFontOf(data.event.frame_font),
       },
     };
   } catch {

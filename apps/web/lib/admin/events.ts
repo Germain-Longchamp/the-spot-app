@@ -6,7 +6,7 @@ import {
   UUID,
   validateEventInput,
 } from "@/lib/admin/events-input";
-import { BAND, cleanLine } from "@/lib/print/layout";
+import { BAND, cleanLine, FRAME_FONTS, frameFontOf, type FrameFont } from "@/lib/print/layout";
 import { hashOperatorToken } from "@/lib/operator/access";
 
 export type { CreateEventInput };
@@ -37,6 +37,8 @@ export interface AdminEvent {
   createdAt: string;
   /** Line 1 of the print's band; null: the event's name (SCRUM-62). */
   frameTitle: string | null;
+  /** The title's font on the print (SCRUM-72). */
+  frameFont: FrameFont;
   /** A purge was started but did not finish: it must be started again (SCRUM-35). */
   purging: boolean;
   /** When its data was deleted; only a bare row is left (SCRUM-35). */
@@ -57,12 +59,13 @@ interface EventRow {
   short_code: string;
   created_at: string;
   frame_title: string | null;
+  frame_font: string | null;
   purge_started_at: string | null;
   purged_at: string | null;
 }
 
 const COLUMNS =
-  "id, name, event_date, status, access_token, short_code, created_at, frame_title, purge_started_at, purged_at";
+  "id, name, event_date, status, access_token, short_code, created_at, frame_title, frame_font, purge_started_at, purged_at";
 
 function toAdminEvent(row: EventRow): AdminEvent {
   return {
@@ -74,6 +77,7 @@ function toAdminEvent(row: EventRow): AdminEvent {
     shortCode: row.short_code,
     createdAt: row.created_at,
     frameTitle: row.frame_title,
+    frameFont: frameFontOf(row.frame_font),
     purging: row.purge_started_at !== null && row.purged_at === null,
     purgedAt: row.purged_at,
   };
@@ -179,4 +183,25 @@ export async function setFrameTitle(
   });
   if (error || data?.result !== "applied") return { kind: "error" };
   return { kind: "applied", frameTitle: data.frame_title ?? null };
+}
+
+export type FrameFontResult = { kind: "applied"; frameFont: FrameFont } | { kind: "error" };
+
+/** The title's font on the next prints (SCRUM-72), among the closed list. Traced. */
+export async function setFrameFont(
+  client: SupabaseClient,
+  adminUserId: string,
+  eventId: string,
+  font: string,
+): Promise<FrameFontResult> {
+  if (!UUID.test(eventId) || !Object.prototype.hasOwnProperty.call(FRAME_FONTS, font)) {
+    return { kind: "error" };
+  }
+  const { data, error } = await client.rpc("admin_set_frame_font", {
+    p_admin_user_id: adminUserId,
+    p_event_id: eventId,
+    p_frame_font: font,
+  });
+  if (error || data?.result !== "applied") return { kind: "error" };
+  return { kind: "applied", frameFont: frameFontOf(data.frame_font) };
 }

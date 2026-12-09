@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FRAME_FONT_FAMILY } from "@/lib/print/fonts";
 import {
   BAND,
   BandLineStyle,
@@ -8,9 +9,11 @@ import {
   cleanLine,
   fitLine,
   CropZone,
+  frameFontOf,
   FrameText,
   pageLayoutPercent,
   PRINT_LAYOUT,
+  titleStyle,
 } from "@/lib/print/layout";
 
 const layout = pageLayoutPercent();
@@ -22,48 +25,68 @@ interface Line {
   text: string;
   sizeMm: number;
   style: BandLineStyle;
+  /** The CSS font stack the line is drawn with. */
+  family: string;
 }
-
-const STYLES = [BAND.line1, BAND.line2];
 
 /** Share of the band's width a fitted line may take on screen. */
 const SAFETY = 0.95;
 
+/** Line 1 in the print's font (SCRUM-72), line 2 always in Inter capitals. */
+function lineSpecs(frame: FrameText | null | undefined) {
+  const font = frameFontOf(frame?.font);
+  return [
+    { raw: frame?.line1 ?? "", style: titleStyle(font), family: FRAME_FONT_FAMILY[font] },
+    { raw: frame?.line2 ?? "", style: BAND.line2 as BandLineStyle, family: FRAME_FONT_FAMILY.inter },
+  ];
+}
+
 /**
  * The band's lines fitted as the agent fits them (SCRUM-60), measured with
- * the page's own Inter once it has loaded. Until then: the mockup's sizes,
+ * the page's own fonts once they have loaded. Until then: the mockup's sizes,
  * and the browser cuts a line that is too long.
  */
 function useBandLines(frame: FrameText | null | undefined): Line[] {
   const line1 = frame?.line1 ?? "";
   const line2 = frame?.line2 ?? "";
+  const font = frameFontOf(frame?.font);
   const [lines, setLines] = useState<Line[]>(() =>
-    [line1, line2].map((raw, i) => ({
-      text: cleanLine(raw, STYLES[i]),
-      sizeMm: STYLES[i].sizeMm,
-      style: STYLES[i],
+    lineSpecs(frame).map(({ raw, style, family }) => ({
+      text: cleanLine(raw, style),
+      sizeMm: style.sizeMm,
+      style,
+      family,
     }))
   );
 
   useEffect(() => {
     let active = true;
+    const specs = lineSpecs({ line1, line2, font });
+    // A hidden line, styled as the real one: the browser measures the text
+    // exactly as it will draw it (a canvas may not apply the same font).
+    const probe = document.createElement("span");
+    Object.assign(probe.style, {
+      position: "absolute",
+      visibility: "hidden",
+      whiteSpace: "nowrap",
+      fontSize: "100px",
+    });
+    document.body.appendChild(probe);
+    // The stacks with their variables resolved, for document.fonts.load.
+    const resolved = specs.map(({ family }) => {
+      probe.style.fontFamily = family;
+      return getComputedStyle(probe).fontFamily;
+    });
+    // Out of the page until the fonts are there: it must not widen it.
+    probe.remove();
+
     const fit = () => {
       if (!active) return;
-      // A hidden line, styled as the real one: the browser measures the text
-      // exactly as it will draw it (a canvas may not apply the same font).
-      const probe = document.createElement("span");
-      Object.assign(probe.style, {
-        position: "absolute",
-        visibility: "hidden",
-        whiteSpace: "nowrap",
-        fontSize: "100px",
-        fontFamily: family,
-      });
       document.body.appendChild(probe);
       setLines(
-        [line1, line2].map((raw, i) => {
-          const style = STYLES[i];
+        specs.map(({ raw, style, family }, i) => {
           const text = cleanLine(raw, style);
+          probe.style.fontFamily = resolved[i];
           probe.style.fontWeight = style.bold ? "700" : "400";
           probe.style.letterSpacing = `${style.letterSpacingEm}em`;
           const measureEm = (t: string) => {
@@ -72,24 +95,23 @@ function useBandLines(frame: FrameText | null | undefined): Line[] {
           };
           // A little margin: drawn small, some systems widen letters a bit
           // (hinting), and the line would end cut by the browser.
-          return { ...fitLine(text, style, bandTextWidthMm() * SAFETY, measureEm), style };
+          return { ...fitLine(text, style, bandTextWidthMm() * SAFETY, measureEm), style, family };
         })
       );
       probe.remove();
     };
-    // Measured with Inter itself: wait until both weights have loaded (they
-    // load lazily, and a fallback font would give other widths).
-    const family = getComputedStyle(document.body).fontFamily;
+    // Measured with the real fonts: wait until they have loaded (they load
+    // lazily, and a fallback font would give other widths).
     if (document.fonts?.load) {
-      Promise.all([
-        document.fonts.load(`700 16px ${family}`),
-        document.fonts.load(`400 16px ${family}`),
-      ]).then(fit, fit);
+      Promise.all(
+        specs.map(({ style }, i) => document.fonts.load(`${style.bold ? 700 : 400} 16px ${resolved[i]}`))
+      ).then(fit, fit);
     } else fit();
     return () => {
       active = false;
+      probe.remove();
     };
-  }, [line1, line2]);
+  }, [line1, line2, font]);
 
   return lines.filter((line) => line.text.length > 0);
 }
@@ -117,8 +139,10 @@ function Band({ frame }: { frame: FrameText }) {
           <span
             key={i}
             data-testid={`print-line${i + 1}`}
+            data-font={line.style.font}
             className="overflow-hidden text-ellipsis whitespace-nowrap"
             style={{
+              fontFamily: line.family,
               fontSize: cqw(line.sizeMm),
               lineHeight: BAND.lineHeight,
               fontWeight: line.style.bold ? 700 : 400,

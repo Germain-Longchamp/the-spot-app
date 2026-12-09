@@ -176,7 +176,7 @@ test.describe("page composée par l'agent", () => {
     const config = { eventId: "e", agentId: "a", bucket: "photos", downloadTimeoutMs: 1000 };
 
     expect((await new SupabaseJobStore(answer({ line1: "Salon", line2: null }), config).claim())?.frame)
-      .toEqual({ line1: "Salon", line2: null });
+      .toEqual({ line1: "Salon", line2: null, font: "inter" });
     expect((await new SupabaseJobStore(answer({ line1: "  " }), config).claim())?.frame).toBeNull();
     expect((await new SupabaseJobStore(answer(undefined), config).claim())?.frame).toBeNull();
   });
@@ -199,7 +199,7 @@ test.describe("base de données", () => {
 
     const claimed = await db.service<Record<string, unknown>>("claim_print_job", f.eventId, "agent-test");
     expect(claimed.result).toBe("claimed");
-    expect(claimed.frame).toEqual({ line1: "Camille & Hugo", line2: null });
+    expect(claimed.frame).toEqual({ line1: "Camille & Hugo", line2: null, font: "inter" });
   });
 });
 

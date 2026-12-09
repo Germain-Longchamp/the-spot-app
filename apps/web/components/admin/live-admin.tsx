@@ -6,6 +6,7 @@ import {
   exportPhotosAction,
   purgeEventAction,
   resetOperatorLinkAction,
+  setFrameFontAction,
   setFrameTitleAction,
 } from "@/app/admin/actions";
 import { AdminEvents } from "@/components/admin/admin-events";
@@ -37,6 +38,11 @@ export function LiveAdminEvents({ events, email }: { events: AdminEvent[]; email
       onReset={resetOperatorLinkAction}
       onFrameTitle={async (eventId, title) => {
         const outcome = await setFrameTitleAction(eventId, title);
+        router.refresh();
+        return outcome;
+      }}
+      onFrameFont={async (eventId, font) => {
+        const outcome = await setFrameFontAction(eventId, font);
         router.refresh();
         return outcome;
       }}

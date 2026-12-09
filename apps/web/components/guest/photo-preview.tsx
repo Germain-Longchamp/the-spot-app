@@ -12,7 +12,7 @@ import { ErrorMessage } from "@/components/ui/error-message";
 import { CameraIcon, GalleryIcon, PencilIcon, PrinterIcon } from "@/components/ui/icons";
 import { Switch } from "@/components/ui/switch";
 import { sendPhoto } from "@/lib/guest/send-photo";
-import { BAND, cleanLine, FrameText, stripUnprintable } from "@/lib/print/layout";
+import { BAND, cleanLine, FrameFont, FrameText, stripUnprintable } from "@/lib/print/layout";
 import { unavailableMessages } from "@/lib/print/availability";
 import { printRequestMessages } from "@/lib/print/request-print";
 import { usePrintRequest } from "@/lib/print/use-print-request";
@@ -39,6 +39,8 @@ interface Props {
   galleryVisible: boolean;
   /** Printed in the band below the photo (SCRUM-60, 62). */
   frameTitle: string;
+  /** The title's font on the print (SCRUM-72); none: Inter. */
+  frameFont?: FrameFont;
   /** Link to the gallery, where the guest finds all their photos (SCRUM-63). */
   galleryHref?: string;
   /** Back to the event home. */
@@ -58,6 +60,7 @@ export function PhotoPreview({
   galleryEnabled,
   galleryVisible,
   frameTitle,
+  frameFont,
   galleryHref,
   onDone,
   onAnother,
@@ -81,8 +84,9 @@ export function PhotoPreview({
     () => ({
       line1: tidy(line1) || frameTitle,
       line2: tidy(line2) || null,
+      font: frameFont,
     }),
-    [line1, line2, frameTitle]
+    [line1, line2, frameTitle, frameFont]
   );
   const closeZoom = useCallback(() => setZoomed(false), []);
   const [galleryHint, setGalleryHint] = useState(false);

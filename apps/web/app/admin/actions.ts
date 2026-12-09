@@ -5,8 +5,10 @@ import {
   createEvent,
   CreateEventInput,
   CreateEventResult,
+  FrameFontResult,
   FrameTitleResult,
   resetOperatorLink,
+  setFrameFont,
   setFrameTitle,
 } from "@/lib/admin/events";
 import { ExportResult, prepareExport } from "@/lib/admin/export";
@@ -37,6 +39,15 @@ export async function setFrameTitleAction(
   const session = await adminSession();
   if (session.kind !== "admin") return { kind: "denied" };
   return setFrameTitle(createAdminClient(), session.user.id, eventId, title);
+}
+
+export async function setFrameFontAction(
+  eventId: string,
+  font: string,
+): Promise<FrameFontResult | { kind: "denied" }> {
+  const session = await adminSession();
+  if (session.kind !== "admin") return { kind: "denied" };
+  return setFrameFont(createAdminClient(), session.user.id, eventId, font);
 }
 
 /** The photo list and its short-lived links; the browser builds the zip. */

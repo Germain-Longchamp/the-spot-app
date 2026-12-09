@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { AdminEvents } from "@/components/admin/admin-events";
 import type { PurgeOutcome } from "@/components/admin/event-purge";
 import type { ExportOutcome } from "@/components/admin/photo-export";
-import type { AdminEvent, CreateEventInput, FrameTitleResult } from "@/lib/admin/events";
-import { BAND, cleanLine } from "@/lib/print/layout";
+import type { AdminEvent, CreateEventInput, FrameFontResult, FrameTitleResult } from "@/lib/admin/events";
+import { BAND, cleanLine, frameFontOf } from "@/lib/print/layout";
 import { validateEventInput } from "@/lib/admin/events-input";
 
 const start: AdminEvent[] = [
@@ -18,6 +18,7 @@ const start: AdminEvent[] = [
     shortCode: "BQYJ8M",
     createdAt: "2026-11-04T10:00:00Z",
     frameTitle: null,
+    frameFont: "inter",
     purging: false,
     purgedAt: null,
   },
@@ -56,6 +57,7 @@ export function DevAdmin() {
   const [byKey] = useState(() => new Map<string, AdminEvent>());
   const [calls, setCalls] = useState(0);
   const [titles, setTitles] = useState<string[]>([]);
+  const [fonts, setFonts] = useState<string[]>([]);
   const [purges, setPurges] = useState(0);
 
   // ?evenement=ferme | purge-inachevee | purge: the event in that state.
@@ -106,6 +108,16 @@ export function DevAdmin() {
     return { kind: "applied", frameTitle: clean || null };
   }
 
+  /** As the server; ?police=refus: the session has expired. */
+  async function onFrameFont(eventId: string, font: string): Promise<FrameFontResult | { kind: "denied" }> {
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    if (new URLSearchParams(window.location.search).get("police") === "refus") return { kind: "denied" };
+    const frameFont = frameFontOf(font);
+    setFonts((list) => [...list, frameFont]);
+    setEvents((list) => list.map((e) => (e.id === eventId ? { ...e, frameFont } : e)));
+    return { kind: "applied", frameFont };
+  }
+
   async function onCreate(input: CreateEventInput) {
     setCalls((n) => n + 1);
     const message = validateEventInput(input);
@@ -124,6 +136,7 @@ export function DevAdmin() {
       shortCode: "MARI23",
       createdAt: new Date().toISOString(),
       frameTitle: null,
+      frameFont: "inter",
       purging: false,
       purgedAt: null,
     };
@@ -143,12 +156,16 @@ export function DevAdmin() {
       <p data-testid="frame-title-calls" className="sr-only">
         {titles.join("|")}
       </p>
+      <p data-testid="frame-font-calls" className="sr-only">
+        {fonts.join("|")}
+      </p>
       <AdminEvents
         events={events}
         email="equipe@example.com"
         onCreate={onCreate}
         onReset={async () => ({ operatorPath: "/operateur/lien-op-nouveau" })}
         onFrameTitle={onFrameTitle}
+        onFrameFont={onFrameFont}
         onExport={onExport}
         onPurge={onPurge}
         onSignOut={() => undefined}
