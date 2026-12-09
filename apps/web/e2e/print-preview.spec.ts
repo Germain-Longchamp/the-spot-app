@@ -75,7 +75,7 @@ test("photo prise : la zone du viseur, dans le cadre Polaroid", async ({ page })
   expect(await ratioOf(page, "print-page")).toBeCloseTo(2 / 3, 2);
   expect(await ratioOf(page, "print-photo")).toBeCloseTo(0.8, 2);
 
-  await page.getByRole("button", { name: "Valider sans imprimer" }).click();
+  await page.getByRole("button", { name: "Garder pour plus tard" }).click();
   await expect(page.getByRole("button", { name: "Prendre une autre photo" })).toBeVisible();
   // All of a 4:5 photo is kept.
   const sent = calls.registers[0];
@@ -103,7 +103,7 @@ test("caméra en paysage : la partie centrale en 4:5", async ({ page }) => {
   expect(await ratioOf(page, "print-photo")).toBeCloseTo(0.8, 2);
   expect(await photo.evaluate((img) => getComputedStyle(img).objectFit)).toBe("cover");
 
-  await page.getByRole("button", { name: "Valider sans imprimer" }).click();
+  await page.getByRole("button", { name: "Garder pour plus tard" }).click();
   await expect(page.getByRole("button", { name: "Prendre une autre photo" })).toBeVisible();
   const sent = calls.registers[0];
   expect(Number(sent.p_width) / Number(sent.p_height)).toBeCloseTo(0.8, 2);
@@ -187,13 +187,11 @@ test("écran épuré : statut dans l'en-tête, lien texte, interrupteur sur une 
 }) => {
   await openReview(page);
 
-  await expect(page.locator("header").getByTestId("printer-status")).toHaveText(
-    "L'imprimante est connectée"
-  );
+  await expect(page.locator("header").getByTestId("printer-status")).toHaveText("Prête");
   await expect(page.getByRole("heading", { name: "Votre photo" })).toHaveCount(0);
 
   const print = (await page.getByRole("button", { name: "Imprimer", exact: true }).boundingBox())!;
-  const validate = page.getByRole("button", { name: "Valider sans imprimer" });
+  const validate = page.getByRole("button", { name: "Garder pour plus tard" });
   expect(await validate.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe("underline");
   expect((await validate.boundingBox())!.height).toBeLessThan(print.height);
 
@@ -207,7 +205,7 @@ test("écran épuré : statut dans l'en-tête, lien texte, interrupteur sur une 
   expect((await page.getByTestId("print-page").boundingBox())!.height).toBeGreaterThan(480);
 });
 
-test("imprimante hors ligne : le message entier reste lisible dans l'en-tête, sans déborder", async ({
+test("imprimante hors ligne : pastille sur une ligne dans l'en-tête, phrase entière d'un appui", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -218,9 +216,16 @@ test("imprimante hors ligne : le message entier reste lisible dans l'en-tête, s
   await takePhoto(page, await stripes(800, 1000, [[200, 120, 90]]));
 
   const status = page.locator("header").getByTestId("printer-status");
-  await expect(status).toHaveText("L'impression est momentanément indisponible");
+  await expect(status).toHaveText("Indisponible");
   await expect(status).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("button", { name: "Reprendre" })).toBeInViewport({ ratio: 1 });
+  // One line: no taller than the badge's own minimum height.
+  expect((await status.boundingBox())!.height).toBeLessThanOrEqual(37);
+  await expect(page.getByRole("button", { name: "Reprendre la photo" })).toBeInViewport({ ratio: 1 });
+
+  await status.click();
+  const detail = page.getByTestId("printer-status-detail");
+  await expect(detail).toHaveText("L'impression est momentanément indisponible.");
+  await expect(detail).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
 });
 

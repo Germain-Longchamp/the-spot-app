@@ -116,7 +116,7 @@ test("accueil : logo couleur, nom, une seule action", async ({ page }) => {
 /**
  * Scenario: Aperçu
  *   Then je vois ma photo, l'interrupteur "Ajouter à la galerie"
- *   And les actions "Imprimer" et "Valider sans imprimer" restent visibles en bas
+ *   And les actions "Imprimer" et "Garder pour plus tard" restent visibles en bas
  *   And "Reprendre" est visible en haut
  */
 test("aperçu : actions fixées en bas, « Reprendre » en haut, même après défilement", async ({
@@ -127,7 +127,7 @@ test("aperçu : actions fixées en bas, « Reprendre » en haut, même après d�
   // Shared by default since SCRUM-63.
   await expect(page.getByRole("checkbox", { name: "Ajouter à la galerie" })).toBeChecked();
   const print = page.getByRole("button", { name: "Imprimer", exact: true });
-  const validate = page.getByRole("button", { name: "Valider sans imprimer" });
+  const validate = page.getByRole("button", { name: "Garder pour plus tard" });
   const back = page.getByRole("button", { name: "Reprendre" });
 
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -261,7 +261,7 @@ test("la confirmation mène à la galerie", async ({ page }) => {
 test("valider sans imprimer, puis imprimer depuis la confirmation", async ({ page }) => {
   const backend = await openReview(page);
 
-  await page.getByRole("button", { name: "Valider sans imprimer" }).click();
+  await page.getByRole("button", { name: "Garder pour plus tard" }).click();
   await expect(page.getByRole("heading", { name: "Photo enregistrée" })).toBeVisible();
 
   await page.getByRole("button", { name: "Imprimer", exact: true }).click();
@@ -325,7 +325,7 @@ test("sans réglage particulier, les écrans arrivent en douceur", async ({ page
  *   Given un téléphone de 320 x 568 et une photo en portrait
  *   When j'arrive sur "Votre photo"
  *   Then je vois sans faire défiler l'état de l'imprimante, l'interrupteur
- *   "Ajouter à la galerie", "Imprimer" et "Valider sans imprimer"
+ *   "Ajouter à la galerie", "Imprimer" et "Garder pour plus tard"
  * SCRUM-65 (remplace « Photo entière » de SCRUM-52) : la photo est montrée
  *   comme sur le tirage, recadrée en 4:5 dans le cadre Polaroid
  */
@@ -347,7 +347,7 @@ for (const viewport of [
       page.getByText("Ajouter à la galerie", { exact: true }),
       page.getByRole("checkbox", { name: "Ajouter à la galerie" }),
       page.getByRole("button", { name: "Imprimer", exact: true }),
-      page.getByRole("button", { name: "Valider sans imprimer" }),
+      page.getByRole("button", { name: "Garder pour plus tard" }),
     ]) {
       await inView(page, locator);
     }

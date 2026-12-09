@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PencilIcon } from "@/components/ui/icons";
 import { FRAME_FONT_FAMILY } from "@/lib/print/fonts";
 import {
   BAND,
@@ -187,6 +188,9 @@ function cropStyle(zone: CropZone) {
  *
  * `onOpen`: the page becomes a button that shows it full screen (SCRUM-66).
  * `frame`: the texts of the band below the photo (SCRUM-60).
+ * `onEditText`: a pencil on the photo, just above the band, and the band
+ * itself, open the texts (SCRUM-75). Screen only: never on the print, off by
+ * default (thumbnails, admin, full screen).
  */
 export function PrintPreview({
   src,
@@ -196,6 +200,7 @@ export function PrintPreview({
   openLabel = "Voir le tirage en grand",
   frame,
   crop,
+  onEditText,
 }: {
   /** null: the photo could not be loaded; the page and its band stay. */
   src: string | null;
@@ -206,6 +211,7 @@ export function PrintPreview({
   frame?: FrameText | null;
   /** The stored zone (SCRUM-69); without one, the middle of the photo. */
   crop?: CropZone | null;
+  onEditText?: () => void;
 }) {
   const ratio = layout.pageRatio;
   const width = fit
@@ -243,10 +249,50 @@ export function PrintPreview({
         )}
       </div>
       {frame && <Band frame={frame} />}
+      {onEditText && (
+        <>
+          {/* Opening it full screen: the photo, not the band, when both are there. */}
+          {onOpen && (
+            <button
+              type="button"
+              onClick={onOpen}
+              aria-label={openLabel}
+              className="absolute"
+              style={{
+                left: `${layout.photo.left}%`,
+                top: `${layout.photo.top}%`,
+                width: `${layout.photo.width}%`,
+                height: `${layout.photo.height}%`,
+              }}
+            />
+          )}
+          {/* The whole band is a target too; the pencil is the named control. */}
+          <div
+            aria-hidden="true"
+            data-testid="print-band-edit"
+            onClick={onEditText}
+            className="absolute inset-x-0 bottom-0 cursor-pointer"
+            style={{ top: `${layout.photo.top + layout.photo.height}%` }}
+          />
+          <button
+            type="button"
+            data-testid="frame-text-edit"
+            onClick={onEditText}
+            aria-label="Modifier le texte du tirage"
+            className="absolute flex size-10 items-center justify-center rounded-full bg-surface text-accent shadow-lift ring-1 ring-black/5 transition-transform active:scale-90"
+            style={{
+              right: `calc(${100 - layout.photo.left - layout.photo.width}% + 8px)`,
+              bottom: `calc(${100 - layout.photo.top - layout.photo.height}% + 8px)`,
+            }}
+          >
+            <PencilIcon size={18} />
+          </button>
+        </>
+      )}
     </div>
   );
 
-  const page = onOpen ? (
+  const page = onOpen && !onEditText ? (
     <button
       type="button"
       onClick={onOpen}

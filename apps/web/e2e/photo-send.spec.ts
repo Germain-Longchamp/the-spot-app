@@ -38,7 +38,7 @@ async function openPreview(
 const print = (page: Page) =>
   page.getByRole("button", { name: "Imprimer", exact: true });
 const validate = (page: Page) =>
-  page.getByRole("button", { name: "Valider sans imprimer" });
+  page.getByRole("button", { name: "Garder pour plus tard" });
 
 test.describe("prévisualisation", () => {
   /**
@@ -50,19 +50,18 @@ test.describe("prévisualisation", () => {
 
     await expect(print(page)).toBeEnabled();
     await expect(validate(page)).toBeEnabled();
-    await expect(page.getByRole("button", { name: "Reprendre" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Reprendre la photo" })).toBeVisible();
     await expect(page.getByTestId("printer-status")).toBeVisible();
   });
 
   test("rien ne part avant la validation", async ({ page }) => {
     const calls = await openPreview(page);
 
-    await page.getByRole("button", { name: "Reprendre" }).click();
+    await page.getByRole("button", { name: "Reprendre la photo" }).click();
 
-    await expect(
-      page.getByRole("button", { name: "Prendre une photo" })
-    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Prendre la photo" })).toBeVisible();
     expect(calls.uploads).toEqual([]);
+    expect(calls.registers).toEqual([]);
   });
 
   /**
@@ -146,18 +145,18 @@ test.describe("prévisualisation", () => {
   });
 
   /**
-   * Scenario: Reprendre une photo
-   *   When j'appuie sur "Reprendre"
-   *   Then je retourne à l'accueil sans que la photo soit envoyée
+   * SCRUM-75 — Scenario: Reprendre la photo
+   *   When l'invité touche « Reprendre la photo »
+   *   Then la caméra se rouvre et la photo précédente n'est pas envoyée
    */
-  test("reprendre revient à l'accueil", async ({ page }) => {
-    await openPreview(page);
+  test("« Reprendre la photo » rouvre la caméra", async ({ page }) => {
+    const calls = await openPreview(page);
 
-    await page.getByRole("button", { name: "Reprendre" }).click();
+    await page.getByRole("button", { name: "Reprendre la photo" }).click();
 
-    await expect(
-      page.getByRole("button", { name: "Prendre une photo" })
-    ).toBeVisible();
+    await expect(page.getByLabel("Aperçu de la caméra")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Prendre la photo" })).toBeEnabled();
+    expect(calls.uploads).toEqual([]);
   });
 });
 
@@ -255,7 +254,7 @@ test.describe("envoi", () => {
     ).toBeVisible({ timeout: 25_000 });
     expect(calls.registers).toEqual([]);
 
-    await page.getByRole("button", { name: "Réessayer sans imprimer" }).click();
+    await page.getByRole("button", { name: "Garder pour plus tard" }).click();
 
     await expect(
       page.getByRole("button", { name: "Prendre une autre photo" })

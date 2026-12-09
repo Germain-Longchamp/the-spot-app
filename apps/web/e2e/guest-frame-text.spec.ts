@@ -167,7 +167,7 @@ test.describe("écran « Votre photo »", () => {
    */
   test("préremplissage : ligne 1 = texte du cadre, ligne 2 vide", async ({ page }) => {
     await openReview(page);
-    await expect(page.getByTestId("frame-text-edit")).toContainText("Camille & Hugo");
+    await expect(printed(page, 1)).toHaveText("Camille & Hugo");
     await page.getByTestId("frame-text-edit").click();
     await expect(line1(page)).toHaveValue("Camille & Hugo");
     await expect(line2(page)).toHaveValue("");
@@ -201,7 +201,9 @@ test.describe("écran « Votre photo »", () => {
     await expect(page.getByTestId("print-page")).toBeInViewport();
 
     await page.getByRole("button", { name: "C'est bon" }).click();
-    await expect(page.getByTestId("frame-text-edit")).toContainText("Les copines du lycée · 14 juin 2027");
+    await expect(printed(page, 1)).toHaveText("Les copines du lycée");
+    await expect(printed(page, 2)).toHaveText("14 JUIN 2027");
+    await expect(page.getByLabel("Votre petit mot")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Imprimer", exact: true })).toBeVisible();
   });
 
@@ -276,7 +278,10 @@ test.describe("écran « Votre photo »", () => {
     await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
     await takePhoto(page, await stripes(800, 1000, [[200, 120, 90]]));
     await page.getByTestId("frame-text-edit").click();
-    await expect(page.getByText("L'impression est momentanément indisponible")).toBeInViewport();
+    const status = page.getByTestId("printer-status");
+    await expect(status).toHaveAttribute("data-state", "offline");
+    await expect(status).toHaveText("Indisponible");
+    await expect(status).toBeInViewport();
   });
 });
 
