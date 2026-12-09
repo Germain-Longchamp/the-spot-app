@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { guestStatusLabel, type PrintJobStatus } from "@/lib/print/job-status";
-import type { CropZone, FrameText } from "@/lib/print/layout";
+import { frameFontOf, type CropZone, type FrameText } from "@/lib/print/layout";
 
 export interface AlbumItem {
   photoId: string;
@@ -142,7 +142,7 @@ export async function loadAlbum(
         .order("created_at", { ascending: false }),
       supabase
         .from("print_jobs")
-        .select("photo_id, status, created_at, authorized_at, frame_line1, frame_line2")
+        .select("photo_id, status, created_at, authorized_at, frame_line1, frame_line2, frame_font")
         .eq("event_id", eventId)
         .order("created_at", { ascending: false }),
     ]);
@@ -157,7 +157,7 @@ export async function loadAlbum(
           createdAt: job.created_at,
           ahead: null,
           authorized: Boolean(job.authorized_at),
-          frame: frameOf(job.frame_line1, job.frame_line2),
+          frame: frameOf(job.frame_line1, job.frame_line2, job.frame_font),
         });
       }
     }
@@ -217,15 +217,19 @@ export function cropOf(row: {
   return { x, y, w, h };
 }
 
-/** The two lines of a print request, or null when both are empty. */
+/**
+ * The two lines of a print request and its title's font (SCRUM-72; none:
+ * Inter, as before), or null when both lines are empty.
+ */
 export function frameOf(
   line1: string | null | undefined,
-  line2: string | null | undefined
+  line2: string | null | undefined,
+  font?: string | null
 ): FrameText | null {
   const first = line1?.trim() ? line1 : "";
   const second = line2?.trim() ? line2 : null;
   if (!first && !second) return null;
-  return { line1: first, line2: second };
+  return { line1: first, line2: second, font: frameFontOf(font) };
 }
 
 /** "Camille & Hugo · 14 juin", or null without a text. */

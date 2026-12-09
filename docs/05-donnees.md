@@ -64,7 +64,7 @@ Historique des transitions : `job_id`, `from_status`, `to_status`, `actor` (invi
 Journal des actions sensibles : suppression de photo, purge, lancement ou annulation de job, changement de réglage. Colonnes : `event_id`, `action`, `target_id`, `created_at`. Ne contient aucune photo ni donnée personnelle.
 
 ### `admin_actions` (SCRUM-49)
-Trace de l'espace admin : `event_id`, `action` (`create_event`, `reset_operator_link`, `set_frame_title`, `export_photos`, `purge_event`), `details` (compte rendu de la purge : nombre de photos, tirages, invités, fichiers), `admin_user_id` (compte Supabase, jamais l'email), `created_at`. Aucun accès client. `events.creation_key` rend la création idempotente (double appui, nouvel essai).
+Trace de l'espace admin : `event_id`, `action` (`create_event`, `reset_operator_link`, `set_frame_title`, `export_photos`, `purge_event`, `set_frame_font`), `details` (compte rendu de la purge : nombre de photos, tirages, invités, fichiers), `admin_user_id` (compte Supabase, jamais l'email), `created_at`. Aucun accès client. `events.creation_key` rend la création idempotente (double appui, nouvel essai).
 
 ## Règles d'accès (RLS)
 
@@ -100,3 +100,5 @@ Points à faire relire par Germain : isolation entre événements, visibilité d
 ## Rétention
 
 Événement accessible environ 6 mois après clôture, puis suppression. Purge manuelle en v1 depuis `/admin` (SCRUM-35), après export (SCRUM-33) : fichiers du stockage d'abord, puis les lignes ; `events.purge_started_at` marque une purge commencée (reprise possible), `events.purged_at` une purge terminée. Aucune collecte d'email ni de compte au salon.
+
+Police du titre (SCRUM-72) : `events.frame_font` (liste fermée `inter`, `abril`, `dancing`, `courier` ; défaut `inter`), recopiée dans `print_jobs.frame_font` à la demande par le déclencheur `print_jobs_snapshot_frame` (vide sur les tirages plus anciens : Inter). Changée seulement par `admin_set_frame_font` (service_role), lue par l'invité via `join_event` et ses propres tirages, par l'agent via `claim_print_job`.

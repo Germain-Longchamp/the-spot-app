@@ -5,6 +5,7 @@ import { EventPurge, reportText, type PurgeOutcome } from "@/components/admin/ev
 import { PhotoExport, type ExportOutcome } from "@/components/admin/photo-export";
 import { PrintPreview } from "@/components/guest/print-preview";
 import { GuestAccess } from "@/components/operator/guest-access";
+import { FrameFontPicker, type FrameFontOutcome } from "@/components/admin/frame-font-picker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Logo } from "@/components/ui/logo";
@@ -16,6 +17,7 @@ import type {
   FrameTitleResult,
 } from "@/lib/admin/events";
 import { MAX_FRAME_TITLE_LENGTH } from "@/lib/admin/events-input";
+import type { FrameFont } from "@/lib/print/layout";
 
 export type CreateOutcome = CreateEventResult | { kind: "denied" };
 export type ResetOutcome = { operatorPath: string } | { kind: "denied" } | null;
@@ -27,6 +29,7 @@ interface Props {
   onCreate: (input: CreateEventInput) => Promise<CreateOutcome>;
   onReset: (eventId: string) => Promise<ResetOutcome>;
   onFrameTitle: (eventId: string, title: string) => Promise<FrameTitleOutcome>;
+  onFrameFont: (eventId: string, font: string) => Promise<FrameFontOutcome>;
   onExport: (eventId: string) => Promise<ExportOutcome>;
   onPurge: (eventId: string, confirmName: string) => Promise<PurgeOutcome>;
   onSignOut: () => void;
@@ -50,6 +53,7 @@ export function AdminEvents({
   onCreate,
   onReset,
   onFrameTitle,
+  onFrameFont,
   onExport,
   onPurge,
   onSignOut,
@@ -107,6 +111,7 @@ export function AdminEvents({
                   return outcome && "kind" in outcome ? DENIED : FAILED;
                 }}
                 onFrameTitle={(title) => onFrameTitle(event.id, title)}
+                onFrameFont={(font) => onFrameFont(event.id, font)}
                 onExport={() => onExport(event.id)}
                 onPurge={(confirmName) => onPurge(event.id, confirmName)}
               />
@@ -215,6 +220,7 @@ function EventItem({
   operatorPath,
   onReset,
   onFrameTitle,
+  onFrameFont,
   onExport,
   onPurge,
 }: {
@@ -224,6 +230,7 @@ function EventItem({
   operatorPath: string | null;
   onReset: () => Promise<string | null>;
   onFrameTitle: (title: string) => Promise<FrameTitleOutcome>;
+  onFrameFont: (font: string) => Promise<FrameFontOutcome>;
   onExport: () => Promise<ExportOutcome>;
   onPurge: (confirmName: string) => Promise<PurgeOutcome>;
 }) {
@@ -280,7 +287,7 @@ function EventItem({
         <div className="flex flex-col gap-3">
           <GuestAccess accessPath={event.accessPath} shortCode={event.shortCode} eventOpen={event.open} />
 
-          <FrameTitleForm event={event} onSave={onFrameTitle} />
+          <FrameTitleForm event={event} onSave={onFrameTitle} onSaveFont={onFrameFont} />
 
           <PhotoExport onExport={onExport} />
 
@@ -375,11 +382,14 @@ const SAMPLE_PHOTO =
 function FrameTitleForm({
   event,
   onSave,
+  onSaveFont,
 }: {
   event: AdminEvent;
   onSave: (title: string) => Promise<FrameTitleOutcome>;
+  onSaveFont: (font: string) => Promise<FrameFontOutcome>;
 }) {
   const [title, setTitle] = useState(event.frameTitle ?? "");
+  const [font, setFont] = useState<FrameFont>(event.frameFont);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   const length = Array.from(title.trim()).length;
@@ -448,15 +458,21 @@ function FrameTitleForm({
             {message.text}
           </p>
         )}
+        <FrameFontPicker
+          title={title.trim() || event.name}
+          value={font}
+          onChange={setFont}
+          onSave={onSaveFont}
+        />
       </div>
       <div
         data-testid="frame-title-preview"
-        className="flex w-full shrink-0 justify-center rounded-xl bg-divider/60 p-3 sm:w-56"
+        className="flex w-full shrink-0 items-start justify-center self-start rounded-xl bg-divider/60 p-3 sm:w-56"
       >
         <PrintPreview
           src={SAMPLE_PHOTO}
           maxWidth="11rem"
-          frame={{ line1: title.trim() || event.name, line2: null }}
+          frame={{ line1: title.trim() || event.name, line2: null, font }}
         />
       </div>
     </form>

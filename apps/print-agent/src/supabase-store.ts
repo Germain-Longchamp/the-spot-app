@@ -1,4 +1,4 @@
-import type { CropZone, FrameText } from "./layout";
+import { frameFontOf, type CropZone, type FrameText } from "./layout";
 import type { PrinterState } from "./printer";
 import {
   ClaimedJob,
@@ -66,9 +66,9 @@ function toCrop(value: unknown): CropZone | null {
 /** The band's texts as the server sends them; null without a first line. */
 function toFrame(value: unknown): FrameText | null {
   if (!value || typeof value !== "object") return null;
-  const { line1, line2 } = value as Record<string, unknown>;
+  const { line1, line2, font } = value as Record<string, unknown>;
   if (typeof line1 !== "string" || !line1.trim()) return null;
-  return { line1, line2: typeof line2 === "string" ? line2 : null };
+  return { line1, line2: typeof line2 === "string" ? line2 : null, font: frameFontOf(font) };
 }
 
 export class SupabaseJobStore implements JobStore {

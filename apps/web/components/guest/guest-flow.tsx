@@ -111,6 +111,7 @@ export function GuestFlow({ event, guestId, token }: Props) {
           galleryEnabled={event.galleryEnabled}
           galleryVisible={event.galleryVisible}
           frameTitle={event.frameTitle}
+          frameFont={event.frameFont}
           galleryHref={galleryHref}
           onDone={home}
           onAnother={() => setScreen({ name: "camera" })}

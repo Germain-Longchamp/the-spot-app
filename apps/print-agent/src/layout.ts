@@ -121,6 +121,8 @@ export interface BandLineStyle {
   bold: boolean;
   letterSpacingEm: number;
   uppercase: boolean;
+  /** The title's font (SCRUM-72); none: Inter. */
+  font?: FrameFont;
 }
 
 export const BAND = {
@@ -154,6 +156,49 @@ export const BAND = {
 export interface FrameText {
   line1: string;
   line2?: string | null;
+  /** Line 1's font (SCRUM-72); none or unknown: Inter. */
+  font?: FrameFont | null;
+}
+
+/**
+ * The fonts the admin can choose for the title, line 1 (SCRUM-72, Germain
+ * 2026-12-07). All under the SIL Open Font License, French accents included,
+ * shipped with the agent (assets/fonts) and with the web app (next/font):
+ * nothing is downloaded at print time. Line 2 stays in Inter capitals.
+ *
+ * `sizeScale`: the same size does not look the same in every font (a script
+ * has small lowercase letters); scaled so the titles look alike in the band.
+ * The list is checked by the database too (events.frame_font).
+ */
+export const FRAME_FONTS = {
+  inter: { label: "Inter", mood: "Moderne", weight: 700, sizeScale: 1 },
+  abril: { label: "Abril Fatface", mood: "Affiche", weight: 400, sizeScale: 1.1 },
+  dancing: { label: "Dancing Script", mood: "Manuscrite", weight: 700, sizeScale: 1.4 },
+  courier: { label: "Courier Prime", mood: "Machine à écrire", weight: 700, sizeScale: 1.1 },
+} as const;
+
+export type FrameFont = keyof typeof FRAME_FONTS;
+
+export const FRAME_FONT_IDS = Object.keys(FRAME_FONTS) as FrameFont[];
+
+/** Missing or unknown (old data, a typo): Inter, never an error. */
+export function frameFontOf(value: unknown): FrameFont {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(FRAME_FONTS, value)
+    ? (value as FrameFont)
+    : "inter";
+}
+
+/** Line 1's style in the given font: Inter's, at the font's scale. */
+export function titleStyle(font?: string | null): BandLineStyle {
+  const id = frameFontOf(font);
+  const { weight, sizeScale } = FRAME_FONTS[id];
+  return {
+    ...BAND.line1,
+    sizeMm: BAND.line1.sizeMm * sizeScale,
+    minSizeMm: BAND.line1.minSizeMm * sizeScale,
+    bold: weight >= 700,
+    font: id,
+  };
 }
 
 /**

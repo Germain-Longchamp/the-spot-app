@@ -8,25 +8,35 @@ import {
   bandTextWidthMm,
   cleanLine,
   fitLine,
+  FrameFont,
   FrameText,
   pageLayoutPx,
+  titleStyle,
 } from "./layout";
 
 /**
  * The texts and the icon in the band below the photo (SCRUM-60). Letters are
- * drawn as shapes from Inter's files (opentype.js): the print never depends on
- * the fonts installed on the salon computer.
+ * drawn as shapes from the font files shipped with the agent (opentype.js):
+ * the print never depends on the fonts installed on the salon computer.
  */
 
 const ASSETS = join(__dirname, "..", "assets");
 
-let fonts: { bold: opentype.Font; regular: opentype.Font } | null = null;
-function loadFonts() {
-  fonts ??= {
-    bold: opentype.loadSync(join(ASSETS, "fonts", "Inter-Bold.ttf")),
-    regular: opentype.loadSync(join(ASSETS, "fonts", "Inter-Regular.ttf")),
-  };
-  return fonts;
+/** The title's fonts other than Inter (SCRUM-72), in the weight the web app uses. */
+const TITLE_FILES: Record<Exclude<FrameFont, "inter">, string> = {
+  abril: "AbrilFatface-Regular.ttf",
+  dancing: "DancingScript-Bold.otf",
+  courier: "CourierPrime-Bold.ttf",
+};
+
+const loaded = new Map<string, opentype.Font>();
+function loadFont(file: string): opentype.Font {
+  let font = loaded.get(file);
+  if (!font) {
+    font = opentype.loadSync(join(ASSETS, "fonts", file));
+    loaded.set(file, font);
+  }
+  return font;
 }
 
 let icon: Buffer | null = null;
@@ -35,7 +45,28 @@ function loadIcon() {
   return icon;
 }
 
-const fontOf = (style: BandLineStyle) => (style.bold ? loadFonts().bold : loadFonts().regular);
+function fontOf(style: BandLineStyle): opentype.Font {
+  if (style.font && style.font !== "inter") return loadFont(TITLE_FILES[style.font]);
+  return loadFont(style.bold ? "Inter-Bold.ttf" : "Inter-Regular.ttf");
+}
+
+/**
+ * From the top of a line to its baseline, in em, as a browser places it: the
+ * font's own height centred in the line (BAND.lineHeight). Inter's is
+ * BAND.ascender; the other fonts are taller or shorter.
+ */
+export function baselineEm(style: BandLineStyle): number {
+  const font = fontOf(style);
+  const ascender = font.ascender / font.unitsPerEm;
+  const descender = -font.descender / font.unitsPerEm;
+  return (BAND.lineHeight - (ascender + descender)) / 2 + ascender;
+}
+
+/** The characters of a text the line's font cannot draw (none expected). */
+export function missingChars(text: string, style: BandLineStyle): string[] {
+  const font = fontOf(style);
+  return Array.from(new Set(Array.from(text))).filter((c) => !/\s/.test(c) && font.charToGlyph(c).index === 0);
+}
 
 /** Width of a text at a size of 1, letter spacing included. */
 export function measureEm(text: string, style: BandLineStyle): number {
@@ -58,7 +89,7 @@ interface Laid {
 export function layBand(frame: FrameText): Laid[] {
   const maxWidth = bandTextWidthMm();
   return [
-    { raw: frame.line1, style: BAND.line1 },
+    { raw: frame.line1, style: titleStyle(frame.font) },
     { raw: frame.line2, style: BAND.line2 },
   ]
     .map(({ raw, style }) => {
@@ -95,7 +126,7 @@ export async function bandLayers(frame: FrameText, dpi: number): Promise<sharp.O
 
   const paths = lines.map((line, i) => {
     const size = px(line.sizeMm);
-    const baseline = top + size * BAND.ascender;
+    const baseline = top + size * baselineEm(line.style);
     top += heights[i] + px(BAND.lineGapMm);
     const d = fontOf(line.style)
       .getPath(line.text, 0, baseline, size, { kerning: true, letterSpacing: line.style.letterSpacingEm })

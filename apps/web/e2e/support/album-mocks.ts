@@ -22,6 +22,7 @@ export interface FakeJob {
   created_at: string;
   frame_line1?: string | null;
   frame_line2?: string | null;
+  frame_font?: string | null;
 }
 
 export const fakeJob = (
