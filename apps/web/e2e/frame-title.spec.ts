@@ -228,8 +228,7 @@ test.describe("côté serveur de l'admin", () => {
 
 test.describe("écran de l'admin", () => {
   test("aperçu du tirage en direct, enregistrement, puis retour au nom", async ({ page }) => {
-    await page.goto(DEV);
-    await page.getByTestId("admin-event").getByRole("button", { expanded: false }).click();
+    await page.goto(`${DEV}/evenements/11111111-1111-4111-8111-111111111111/tirage`);
     const form = page.getByRole("form", { name: "Texte du cadre" });
     const input = form.getByRole("textbox");
     const line = form.getByTestId("frame-title-preview").getByTestId("print-line1");
@@ -257,8 +256,7 @@ test.describe("écran de l'admin", () => {
   });
 
   test("le champ s'arrête à 30 caractères", async ({ page }) => {
-    await page.goto(DEV);
-    await page.getByTestId("admin-event").getByRole("button", { expanded: false }).click();
+    await page.goto(`${DEV}/evenements/11111111-1111-4111-8111-111111111111/tirage`);
     const input = page.getByRole("form", { name: "Texte du cadre" }).getByRole("textbox");
     await input.fill("x".repeat(40));
     await expect(input).toHaveValue("x".repeat(30));

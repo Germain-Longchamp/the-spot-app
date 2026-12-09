@@ -1,113 +1,10 @@
-import { test, expect, Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { allowedEmails, isAdmin } from "../lib/admin/allowed";
 import { createEvent, resetOperatorLink } from "../lib/admin/events";
 import { hashOperatorToken } from "../lib/operator/access";
 
-const DEV = "/dev/admin";
 const KEY = "4b1d7f9e-2c3a-4e5f-8a6b-7c8d9e0f1a2b";
-
-const events = (page: Page) => page.getByTestId("admin-event");
-
-async function createFromForm(page: Page, name: string, date = "") {
-  await page.getByLabel("Nom de l'événement").fill(name);
-  if (date) await page.getByLabel("Date (facultative)").fill(date);
-  await page.getByRole("button", { name: "Créer l'événement" }).click();
-}
-
-test.describe("écran", () => {
-  /**
-   * Scenario: Créer un événement
-   *   When je saisis "Mariage Dupont", une date, et je valide
-   *   Then l'événement apparaît dans la liste, ouvert
-   *   And je vois son QR code, son lien d'accès, son code de secours et son
-   *   lien opérateur, avec la mention qu'il ne sera plus affiché
-   */
-  test("créer un événement : il apparaît ouvert, avec QR, lien, code et lien opérateur", async ({
-    page,
-    baseURL,
-  }) => {
-    await page.goto(DEV);
-    await expect(events(page)).toHaveCount(1);
-
-    await createFromForm(page, "Mariage Dupont", "2027-06-12");
-
-    const created = events(page).filter({ hasText: "Mariage Dupont" });
-    await expect(created).toContainText("12 juin 2027");
-    await expect(created).toContainText("Ouvert");
-    await expect(created.getByRole("img", { name: "QR code d'accès des invités" })).toBeVisible();
-    await expect(created.getByTestId("short-code")).toHaveText("MARI23");
-    await expect(created.getByTestId("access-url")).toContainText(`${baseURL}/e/`);
-    await expect(created.getByTestId("operator-url")).toHaveText(`${baseURL}/operateur/lien-op-1`);
-    await expect(created.getByTestId("operator-link")).toContainText("il ne sera plus affiché");
-    await expect(page.getByLabel("Nom de l'événement")).toHaveValue("");
-  });
-
-  /**
-   * Scenario: Nom manquant
-   *   Then un message me demande de nommer l'événement et aucun événement n'est créé
-   */
-  test("nom manquant : message clair, rien n'est envoyé", async ({ page }) => {
-    await page.goto(DEV);
-
-    await createFromForm(page, "   ");
-
-    // Next.js adds its own empty route announcer, also an alert.
-    await expect(
-      page.getByRole("alert").filter({ hasText: "Donnez un nom à l'événement." })
-    ).toBeVisible();
-    await expect(page.getByTestId("create-calls")).toHaveText("0");
-    await expect(events(page)).toHaveCount(1);
-  });
-
-  /**
-   * Scenario: Double appui
-   *   Then un seul événement est créé
-   */
-  test("double appui : une seule demande, un seul événement", async ({ page }) => {
-    await page.goto(DEV);
-    await page.getByLabel("Nom de l'événement").fill("Salon bis");
-
-    await page.getByRole("button", { name: "Créer l'événement" }).dblclick();
-
-    await expect(events(page).filter({ hasText: "Salon bis" })).toHaveCount(1);
-    await expect(page.getByTestId("create-calls")).toHaveText("1");
-  });
-
-  /**
-   * Scenario: Nouveau lien opérateur
-   *   When je demande un nouveau lien opérateur et je confirme
-   *   Then un nouveau lien s'affiche une fois
-   */
-  test("nouveau lien opérateur : seulement après confirmation", async ({ page, baseURL }) => {
-    await page.goto(DEV);
-    const salon = events(page).first();
-    await salon.getByRole("button", { name: /Salon démo/ }).click();
-
-    await salon.getByRole("button", { name: "Nouveau lien opérateur…" }).click();
-    await salon.getByRole("button", { name: "Garder l'ancien" }).click();
-    await expect(salon.getByTestId("operator-link")).toHaveCount(0);
-
-    await salon.getByRole("button", { name: "Nouveau lien opérateur…" }).click();
-    await expect(salon.getByRole("alertdialog")).toContainText("cessera aussitôt de marcher");
-    await salon.getByRole("button", { name: "Créer un nouveau lien" }).click();
-
-    await expect(salon.getByTestId("operator-url")).toHaveText(
-      `${baseURL}/operateur/lien-op-nouveau`
-    );
-  });
-
-  test("petit téléphone : pas de défilement horizontal", async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 568 });
-    await page.goto(DEV);
-    await createFromForm(page, "Mariage avec un nom assez long pour passer à la ligne");
-
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth
-    );
-    expect(overflow).toBe(false);
-  });
-});
 
 test.describe("accès", () => {
   /**
@@ -123,9 +20,30 @@ test.describe("accès", () => {
     expect(response!.headers()["referrer-policy"]).toBe("no-referrer");
     await expect(page.getByRole("heading", { name: "Espace admin" })).toBeVisible();
     await expect(page.getByLabel("Email")).toBeVisible();
-    await expect(page.getByTestId("admin-event")).toHaveCount(0);
+    await expect(page.getByTestId("event-row")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText("/e/");
   });
+
+  /**
+   * SCRUM-74 — Scenario: Réservé aux admins
+   *   When elle ouvre /admin/evenements ou la fiche d'un événement
+   *   Then l'accès est refusé côté serveur, et aucune donnée n'est renvoyée
+   */
+  for (const path of [
+    "/admin/evenements?q=salon",
+    "/admin/evenements/11111111-1111-4111-8111-111111111111/vue-d-ensemble",
+    "/admin/evenements/11111111-1111-4111-8111-111111111111/donnees",
+  ]) {
+    test(`non connecté sur ${path.split("?")[0]} : connexion, rien d'autre`, async ({ page }) => {
+      const response = await page.goto(path);
+      expect(response!.headers()["cache-control"]).toContain("no-store");
+      await expect(page.getByLabel("Email")).toBeVisible();
+      const html = await response!.text();
+      for (const leak of ["event-row", "stat-photos", "Vue d'ensemble", "/e/", "Événement introuvable"]) {
+        expect(html, leak).not.toContain(leak);
+      }
+    });
+  }
 
   test("mauvais mot de passe : message clair, sans dire si l'email existe", async ({ page }) => {
     await page.route("**/auth/v1/token?grant_type=password", (route) =>

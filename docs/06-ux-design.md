@@ -81,6 +81,13 @@ Logo final livré par Alison Medici (charte v1.0, novembre 2026), intégré en S
 - Emplacements : accueil de l'événement et messages de fin (logo complet), panneau opérateur (sans « memories »), aperçu de la photo (icône). Aucun logo sur l'écran caméra
 - Interdits (charte) : déformer, pivoter, recadrer, recolorer, ajouter un effet, poser sur un fond qui manque de contraste
 
+## Espace admin (SCRUM-74)
+
+Destiné à l'équipe, sur ordinateur d'abord (utilisable sur tablette et téléphone). Menu latéral (logo, « Événements », email du compte, « Se déconnecter ») ; sous 1024 px il se replie derrière un bouton menu.
+- **Liste** (`/admin/evenements`, `/admin` y mène) : tableau de 25 événements par page, les plus récents d'abord (nom, date, état, photos, tirages, dernière activité ; sur petit écran, nom et état seulement). Recherche par nom ou code court, filtre par état (Ouverts, Fermés, Purge inachevée, Données supprimées), tri par date, nom ou activité. Recherche, filtre, tri et page sont dans l'adresse (`?q=…&etat=…&tri=…&page=…`) : retour arrière, rechargement et « Retour à la liste » ramènent la même vue. Liste vide : message d'accueil ; aucun résultat : « Effacer les filtres ».
+- **Nouvel événement** : panneau latéral (nom, date facultative) ; après création, la fiche s'ouvre sur l'onglet Accès avec le lien opérateur, affiché une seule fois.
+- **Fiche** (`/admin/evenements/<id>/<onglet>`) : nom, date, code court et badge d'état ; « Copier le lien invité » et « Afficher le QR code » à portée de main. Quatre onglets, chacun à sa propre adresse : **Vue d'ensemble** (photos dont galerie, invités, dernière activité, tirages imprimés / en attente / en échec / annulés, impressions restantes, dernier signe de vie de l'ordinateur d'impression, état de l'imprimante ; « — » si les chiffres ne se lisent pas), **Accès** (QR, lien, code de secours, nouveau lien opérateur avec confirmation), **Tirage** (texte et police du cadre), **Données** (export, puis une zone « Action irréversible » pour la suppression). Événement purgé : date de la purge en lecture seule, sans onglet ni action. Adresse inconnue : « Événement introuvable » et « Retour à la liste ».
+
 ## Panneau opérateur
 
 Écran de l'équipe, lisible d'un coup d'œil : liste des jobs avec photo et statut, bouton pour lancer l'impression suivante, pause globale, réessai ou annulation d'un job, indicateur d'état de l'agent toujours visible, accès aux réglages de l'événement et à l'export. Confirmation avant toute action irréversible.

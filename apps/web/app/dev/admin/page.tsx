@@ -1,9 +1,11 @@
-import { notFound } from "next/navigation";
-import { DevAdmin } from "./dev-admin";
+"use client";
 
-// Test page: the real admin space needs a Supabase session, out of reach of
-// browser tests. Same component, with fixed data. Never served in production.
-export default function AdminDevPage() {
-  if (process.env.NODE_ENV === "production") notFound();
-  return <DevAdmin />;
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+
+/** As /admin: the list, keeping the test switches of the address. */
+export default function DevAdminPage() {
+  const router = useRouter();
+  useEffect(() => router.replace(`/dev/admin/evenements${window.location.search}`), [router]);
+  return null;
 }

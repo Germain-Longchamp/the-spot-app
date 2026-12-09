@@ -8,6 +8,8 @@ import {
 } from "@/lib/admin/events-input";
 import { BAND, cleanLine, FRAME_FONTS, frameFontOf, type FrameFont } from "@/lib/print/layout";
 import { hashOperatorToken } from "@/lib/operator/access";
+import { PAGE_SIZE, type EventState, type ListQuery } from "@/lib/admin/list-query";
+import type { EventOverview } from "@/lib/admin/overview";
 
 export type { CreateEventInput };
 
@@ -204,4 +206,111 @@ export async function setFrameFont(
   });
   if (error || data?.result !== "applied") return { kind: "error" };
   return { kind: "applied", frameFont: frameFontOf(data.frame_font) };
+}
+
+// ── SCRUM-74: the list, one event, its figures ─────────────────────────────
+
+export type { EventState, ListQuery } from "@/lib/admin/list-query";
+
+/** Where an event stands, as the list and the sheet say it. */
+export function stateOf(event: Pick<AdminEvent, "open" | "purging" | "purgedAt">): EventState {
+  if (event.purgedAt) return "purged";
+  if (event.purging) return "purging";
+  return event.open ? "open" : "closed";
+}
+
+/** A line of the list: numbers and dates only. */
+export interface AdminEventRow {
+  id: string;
+  name: string;
+  eventDate: string | null;
+  state: EventState;
+  shortCode: string;
+  photos: number;
+  /** Prints that came out. */
+  prints: number;
+  /** The last photo sent or print requested. */
+  lastActivity: string | null;
+}
+
+export interface EventPage {
+  total: number;
+  events: AdminEventRow[];
+}
+
+interface ListRow {
+  id: string;
+  name: string;
+  event_date: string | null;
+  status: string;
+  short_code: string;
+  purge_started_at: string | null;
+  purged_at: string | null;
+  photos: number;
+  prints: number;
+  last_activity: string | null;
+}
+
+/** One page of the list, searched, filtered and sorted in the database. */
+export async function listEventsPage(client: SupabaseClient, query: ListQuery): Promise<EventPage> {
+  const { data, error } = await client.rpc("admin_list_events", {
+    p_search: query.search.trim() || null,
+    p_state: query.state,
+    p_sort: query.sort,
+    p_page: query.page,
+    p_page_size: PAGE_SIZE,
+  });
+  if (error || !data) throw new Error(error?.message ?? "no answer");
+  return {
+    total: Number(data.total),
+    events: (data.events as ListRow[]).map((row) => ({
+      id: row.id,
+      name: row.name,
+      eventDate: row.event_date,
+      state: stateOf({
+        open: row.status === "open",
+        purging: row.purge_started_at !== null && row.purged_at === null,
+        purgedAt: row.purged_at,
+      }),
+      shortCode: row.short_code,
+      photos: Number(row.photos),
+      prints: Number(row.prints),
+      lastActivity: row.last_activity,
+    })),
+  };
+}
+
+/** One event; null when the id is malformed or unknown. */
+export async function getEvent(client: SupabaseClient, eventId: string): Promise<AdminEvent | null> {
+  if (!UUID.test(eventId)) return null;
+  const { data, error } = await client.from("events").select(COLUMNS).eq("id", eventId).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? toAdminEvent(data as EventRow) : null;
+}
+
+/** An event's figures (SCRUM-74); null when the event is unknown. */
+export async function eventOverview(client: SupabaseClient, eventId: string): Promise<EventOverview | null> {
+  if (!UUID.test(eventId)) return null;
+  const { data, error } = await client.rpc("admin_event_overview", { p_event_id: eventId });
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+  const prints = data.prints ?? {};
+  const n = (key: string) => Number(prints[key] ?? 0);
+  return {
+    photos: Number(data.photos),
+    published: Number(data.published),
+    guests: Number(data.guests),
+    prints: {
+      done: n("DONE"),
+      waiting: n("PENDING") + n("PRINTING"),
+      failed: n("FAILED") + n("STUCK"),
+      cancelled: n("CANCELLED"),
+    },
+    printLimit: data.print_limit ?? null,
+    remaining: data.remaining ?? null,
+    lastActivity: data.last_activity ?? null,
+    agentLastSeen: data.agent_last_seen ?? null,
+    printerState: data.printer_state ?? null,
+    printerOnline: data.printer_online === true,
+  };
 }
