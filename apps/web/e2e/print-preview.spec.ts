@@ -190,12 +190,12 @@ test("écran épuré : statut dans l'en-tête, lien texte, interrupteur sur une 
   await expect(page.locator("header").getByTestId("printer-status")).toHaveText("Prête");
   await expect(page.getByRole("heading", { name: "Votre photo" })).toHaveCount(0);
 
+  // SCRUM-78: « Plus tard » is a round button, smaller than « Imprimer ».
   const print = (await page.getByRole("button", { name: "Imprimer", exact: true }).boundingBox())!;
-  const validate = page.getByRole("button", { name: "Garder pour plus tard" });
-  expect(await validate.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe("underline");
-  expect((await validate.boundingBox())!.height).toBeLessThan(print.height);
+  const later = (await page.getByRole("button", { name: "Garder pour plus tard" }).boundingBox())!;
+  expect(later.width).toBeLessThan(print.width);
 
-  const toggle = page.getByText("Ajouter à la galerie", { exact: true });
+  const toggle = page.getByText("Galerie", { exact: true });
   const line = parseFloat(await toggle.evaluate((el) => getComputedStyle(el).lineHeight));
   expect((await toggle.boundingBox())!.height).toBeLessThanOrEqual(line + 1);
   await expect(page.getByText("Les autres invités pourront la voir")).toHaveCount(0);

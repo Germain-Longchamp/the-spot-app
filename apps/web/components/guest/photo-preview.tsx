@@ -9,8 +9,7 @@ import { PrintZoom } from "@/components/guest/print-zoom";
 import { PrinterStatus } from "@/components/printer-status";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
-import { CameraIcon, GalleryIcon, PrinterIcon } from "@/components/ui/icons";
-import { Switch } from "@/components/ui/switch";
+import { BookmarkIcon, CameraIcon, GalleryIcon, PrinterIcon } from "@/components/ui/icons";
 import { sendPhoto } from "@/lib/guest/send-photo";
 import { BAND, cleanLine, FrameFont, FrameText, stripUnprintable } from "@/lib/print/layout";
 import { unavailableMessages } from "@/lib/print/availability";
@@ -213,11 +212,13 @@ export function PhotoPreview({
           <p role="status" className="text-muted">
             {printed
               ? printRequestMessages.created
-              : !inGallery
-                ? "Votre photo est bien envoyée."
-                : galleryVisible
-                  ? "Votre photo est bien envoyée et ajoutée à la galerie."
-                  : "Votre photo est bien envoyée. Elle apparaîtra dans la galerie dès son ouverture."}
+              : `${
+                  !inGallery
+                    ? "Votre photo est bien envoyée."
+                    : galleryVisible
+                      ? "Votre photo est bien envoyée et ajoutée à la galerie."
+                      : "Votre photo est bien envoyée. Elle apparaîtra dans la galerie dès son ouverture."
+                } Vous pourrez l'imprimer plus tard depuis vos photos.`}
           </p>
         </div>
 
@@ -261,11 +262,11 @@ export function PhotoPreview({
     );
   }
 
-  // Everything the guest needs to decide sits in the bar, next to the
-  // buttons: never under the fold (UX rule 1, SCRUM-52). Kept short, so the
-  // print gets all the room left (SCRUM-66, 75): the printer's badge goes up
-  // in the header, the texts open from a pencil on the print. Writing them
-  // takes the bar's place, the print stays in sight and follows each key.
+  // The print takes all the room (SCRUM-66, 75, 78): no bar under it, the
+  // actions float on the same grey table, within thumb reach. Everything the
+  // guest needs to decide stays on screen (UX rule 1, SCRUM-52): the printer's
+  // badge in the header, its messages just above the actions. Writing the
+  // texts opens a panel from the bottom, the print stays in sight.
   return (
     <Screen
       stepKey="review"
@@ -286,87 +287,125 @@ export function PhotoPreview({
             onLine2={setLine2}
             onDone={() => setEditing(false)}
           />
-        ) : (
-        <>
-
-          {(unavailable || refusal) && (
-            <p
-              role="status"
-              className="rounded-xl bg-brand-soft px-3 py-2 text-sm text-on-brand"
-            >
-              {refusal ?? unavailable}
-            </p>
-          )}
-          {error && <ErrorMessage>{error}</ErrorMessage>}
-
-          {galleryEnabled && (
-            <div className="relative">
-              {/* What sharing means, said once when it is turned on. */}
-              {galleryHint && published && (
-                <p
-                  role="status"
-                  data-testid="gallery-hint"
-                  className="absolute inset-x-0 bottom-full mb-3 animate-pop-in rounded-xl bg-foreground px-3 py-2 text-sm text-surface shadow-lift"
-                >
-                  {galleryVisible
-                    ? "Les autres invités pourront la voir et l'enregistrer."
-                    : "Elle sera visible, et enregistrable, à l'ouverture de la galerie."}
-                </p>
-              )}
-              <Switch
-                bare
-                label="Ajouter à la galerie"
-                checked={published}
-                onChange={(checked) => {
-                  setPublished(checked);
-                  setGalleryHint(checked);
-                }}
-              />
-            </div>
-          )}
-
-          <Button
-            icon={<PrinterIcon size={20} />}
-            onClick={printPhoto}
-            disabled={print.finished || unavailable !== null}
-          >
-            Imprimer
-          </Button>
-          {/* For a photo the guest does not want printed right away (Germain,
-              2026-12-09): sent and kept, printable later from their photos. */}
-          <div className="-mt-1 flex flex-col items-center">
-            <button
-              type="button"
-              onClick={validate}
-              aria-describedby="keep-for-later-hint"
-              className="min-h-10 px-4 font-semibold text-foreground underline underline-offset-4 transition-transform active:scale-95"
-            >
-              Garder pour plus tard
-            </button>
-            <p id="keep-for-later-hint" className="text-xs text-muted">
-              Vous pourrez l&apos;imprimer plus tard depuis vos photos.
-            </p>
-          </div>
-        </>
-        )
+        ) : undefined
       }
     >
       {url && (
         // The print on a grey table, so its white borders read as paper; the
-        // table fills the room between header and bar (SCRUM-75), the print
-        // gets all of it.
-        <div className="-mx-4 -mb-4 -mt-2 flex min-h-0 flex-1 bg-divider/60 p-2">
-          <PrintPreview
-            src={url}
-            fit
-            frame={frame}
-            onOpen={() => setZoomed(true)}
-            onEditText={editing ? undefined : () => setEditing(true)}
-          />
+        // table runs to the bottom of the screen and carries the actions.
+        <div
+          data-testid="print-table"
+          className={`-mx-4 -mt-2 flex min-h-0 flex-1 flex-col gap-2 bg-divider/60 px-2 pt-2 ${
+            editing ? "-mb-4 pb-2" : "-mb-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          }`}
+        >
+          <div className="flex min-h-0 flex-1">
+            <PrintPreview
+              src={url}
+              fit
+              frame={frame}
+              onOpen={() => setZoomed(true)}
+              onEditText={editing ? undefined : () => setEditing(true)}
+            />
+          </div>
+
+          {!editing && (
+            <>
+              {(unavailable || refusal) && (
+                <p role="status" className="rounded-xl bg-brand-soft px-3 py-2 text-sm text-on-brand">
+                  {refusal ?? unavailable}
+                </p>
+              )}
+              {error && <ErrorMessage>{error}</ErrorMessage>}
+
+              <div data-testid="review-actions" className="flex shrink-0 items-center justify-between gap-1.5 px-0.5 min-[360px]:gap-2 min-[360px]:px-1">
+                {galleryEnabled ? (
+                  <div className="relative">
+                    {/* What sharing means, said once when it is turned on. */}
+                    {galleryHint && published && (
+                      <p
+                        role="status"
+                        data-testid="gallery-hint"
+                        className="absolute bottom-full left-0 mb-3 w-64 max-w-[calc(100vw-2rem)] animate-pop-in rounded-xl bg-foreground px-3 py-2 text-sm text-surface shadow-lift"
+                      >
+                        {galleryVisible
+                          ? "Les autres invités pourront la voir et l'enregistrer."
+                          : "Elle sera visible, et enregistrable, à l'ouverture de la galerie."}
+                      </p>
+                    )}
+                    <GalleryToggle
+                      checked={published}
+                      onChange={(checked) => {
+                        setPublished(checked);
+                        setGalleryHint(checked);
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <span />
+                )}
+
+                <div className="flex items-center gap-1.5 min-[360px]:gap-3">
+                  {/* For a photo the guest does not want printed right away
+                      (Germain, 2026-12-09): sent and kept, printable later. */}
+                  <button
+                    type="button"
+                    onClick={validate}
+                    aria-label="Garder pour plus tard"
+                    className="flex min-w-12 flex-col items-center gap-0.5 transition-transform active:scale-95"
+                  >
+                    <span className="flex size-12 items-center justify-center rounded-full bg-surface text-foreground shadow-card">
+                      <BookmarkIcon size={22} />
+                    </span>
+                    <span className="whitespace-nowrap text-xs font-semibold">Plus tard</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={printPhoto}
+                    disabled={print.finished || unavailable !== null}
+                    className="inline-flex h-14 items-center gap-1.5 whitespace-nowrap rounded-full bg-accent px-3.5 min-[360px]:gap-2 min-[360px]:px-5 font-semibold text-on-accent shadow-lift transition-transform active:scale-95 active:bg-accent-pressed disabled:bg-divider disabled:text-muted disabled:shadow-none"
+                  >
+                    <PrinterIcon size={20} />
+                    Imprimer
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       )}
       {url && zoomed && <PrintZoom src={url} frame={frame} onClose={closeZoom} />}
     </Screen>
+  );
+}
+
+/**
+ * Share in the gallery, compact for the row under the print (SCRUM-78): a
+ * checkbox drawn as a switch, named in full for screen readers.
+ */
+function GalleryToggle({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="flex min-h-12 cursor-pointer items-center gap-1.5 font-semibold">
+      <GalleryIcon size={18} className="hidden shrink-0 text-muted min-[360px]:block" />
+      <span className="whitespace-nowrap text-sm">Galerie</span>
+      <span className="relative ml-0.5 inline-flex shrink-0">
+        <input
+          type="checkbox"
+          aria-label="Ajouter à la galerie"
+          checked={checked}
+          onChange={(event) => onChange(event.target.checked)}
+          className="peer absolute inset-0 size-full cursor-pointer opacity-0"
+        />
+        <span
+          aria-hidden="true"
+          className="h-7 w-11 rounded-full border border-border bg-divider transition-colors peer-checked:border-accent peer-checked:bg-accent peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1 top-1 size-5 rounded-full bg-surface shadow-card transition-transform duration-200 peer-checked:translate-x-4"
+        />
+      </span>
+    </label>
   );
 }
 

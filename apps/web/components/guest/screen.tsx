@@ -26,9 +26,10 @@ interface Props {
  * the actions pinned at the bottom. One main action per screen.
  */
 export function Screen({ back, title, children, footer, stepKey, fit = false, aside }: Props) {
+  // fit: nothing may stick out, not even the entrance animation (SCRUM-78).
   return (
     <div
-      className={`mx-auto flex w-full max-w-md flex-col ${fit ? "h-[100dvh]" : "min-h-[100dvh]"}`}
+      className={`mx-auto flex w-full max-w-md flex-col ${fit ? "h-[100dvh] overflow-hidden" : "min-h-[100dvh]"}`}
     >
       <header className="sticky top-0 z-10 flex min-h-16 items-center justify-between gap-3 bg-background/90 px-4 backdrop-blur">
         {back ? (
