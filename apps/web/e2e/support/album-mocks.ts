@@ -23,6 +23,7 @@ export interface FakeJob {
   frame_line1?: string | null;
   frame_line2?: string | null;
   frame_font?: string | null;
+  authorized_at?: string | null;
 }
 
 export const fakeJob = (
@@ -47,6 +48,8 @@ export async function mockAlbum(
     /** Waiting requests before each photo's own, by photo id (SCRUM-53). */
     ahead?: Record<string, number>;
     availability?: string;
+    /** The event prints without the team's validation (SCRUM-71, 81). */
+    autoPrint?: boolean;
   } = {}
 ) {
   const state = {
@@ -140,6 +143,9 @@ export async function mockAlbum(
         .map((job) => ({ photo_id: job.photo_id, ahead: state.ahead[job.photo_id] }))
     );
   });
+  await page.route("**/rest/v1/events?**", (route) =>
+    json(route, { auto_print: initial.autoPrint ?? false })
+  );
   await page.route("**/rest/v1/rpc/create_print_job", (route) => {
     const body = route.request().postDataJSON() as Record<string, unknown>;
     state.created.push(body);

@@ -50,6 +50,10 @@ const config: Config = {
           "0%, 100%": { opacity: "1" },
           "50%": { opacity: "0.45" },
         },
+        breathe: {
+          "0%, 100%": { transform: "scale(1)" },
+          "50%": { transform: "scale(1.08)" },
+        },
       },
       animation: {
         "screen-in": "screen-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both",
@@ -57,6 +61,7 @@ const config: Config = {
         "draw-check": "draw-check 360ms 260ms ease-out forwards",
         flash: "flash 280ms ease-out forwards",
         "soft-pulse": "soft-pulse 1.6s ease-in-out infinite",
+        breathe: "breathe 1.6s ease-in-out infinite",
       },
     },
   },
