@@ -45,7 +45,7 @@ for (const size of [
 
     const sheet = (await page.getByTestId("print-page").boundingBox())!;
     const header = (await page.locator("header").boundingBox())!;
-    const footer = (await printButton(page).locator("xpath=../..").boundingBox())!;
+    const footer = (await page.getByTestId("review-actions").boundingBox())!;
     const room = { width: size.width, height: footer.y - (header.y + header.height) };
 
     // Whole, and as big as the room allows: it touches the room on one side
@@ -61,10 +61,11 @@ for (const size of [
       badge(page),
       page.getByRole("button", { name: "Reprendre la photo" }),
       page.getByTestId("frame-text-edit"),
-      page.getByText("Ajouter à la galerie", { exact: true }),
+      page.getByText("Galerie", { exact: true }),
+      page.getByRole("checkbox", { name: "Ajouter à la galerie" }),
       printButton(page),
       keep(page),
-      page.getByText("Vous pourrez l'imprimer plus tard depuis vos photos."),
+      page.getByText("Plus tard", { exact: true }),
     ]) {
       await expect(locator).toBeInViewport({ ratio: 1 });
     }
@@ -211,16 +212,75 @@ test("« Vos tirages » : la même pastille", async ({ page }) => {
 test("« Garder pour plus tard » envoie la photo sans demande d'impression", async ({ page }) => {
   const calls = await openReview(page);
   await expect(page.getByRole("button", { name: "Valider sans imprimer" })).toHaveCount(0);
-  await expect(keep(page)).toHaveAccessibleDescription(
-    "Vous pourrez l'imprimer plus tard depuis vos photos."
-  );
 
   await keep(page).click();
 
   await expect(page.getByRole("heading", { name: "Photo enregistrée" })).toBeVisible();
+  // SCRUM-78: the hint left the review screen, said once the photo is kept.
+  await expect(page.getByRole("status").filter({ hasText: "Vous pourrez l'imprimer plus tard depuis vos photos." })).toBeVisible();
   expect(calls.registers).toHaveLength(1);
   expect(calls.prints).toHaveLength(0);
   // Still printable from here, and the print shown carries no pencil.
   await expect(printButton(page)).toBeEnabled();
   await expect(page.getByTestId("frame-text-edit")).toHaveCount(0);
+});
+
+/**
+ * SCRUM-78 — Scenario: Tirage le plus grand possible / Actions sans barre / Petit téléphone
+ *   Then le tirage occupe toute la hauteur entre l'en-tête et la rangée d'actions
+ *   And la rangée est sur le même fond que derrière le tirage, sans bordure ni séparation
+ *   And on voit à gauche « Galerie », à droite « Plus tard » puis « Imprimer », sur une seule rangée
+ */
+for (const size of [
+  { width: 390, height: 844, before: 556 },
+  { width: 320, height: 568, before: 264 },
+]) {
+  test(`${size.width} × ${size.height} : actions flottantes sur le fond du tirage, tirage plus grand`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openReview(page);
+
+    const table = page.getByTestId("print-table");
+    const row = page.getByTestId("review-actions");
+    // On the grey table, under the print: no bar, no border, no shadow of its own.
+    await expect(table.getByTestId("review-actions")).toHaveCount(1);
+    for (const el of [row]) {
+      const style = await el.evaluate((node) => {
+        const s = getComputedStyle(node);
+        return { bg: s.backgroundColor, shadow: s.boxShadow, border: s.borderTopWidth };
+      });
+      expect(style).toEqual({ bg: "rgba(0, 0, 0, 0)", shadow: "none", border: "0px" });
+    }
+    await expect(page.locator(".shadow-bar")).toHaveCount(0);
+
+    // One row: Galerie on the left, then Plus tard, then Imprimer on the right.
+    const gallery = (await page.getByText("Galerie", { exact: true }).boundingBox())!;
+    const later = (await keep(page).boundingBox())!;
+    const print = (await printButton(page).boundingBox())!;
+    const box = (await row.boundingBox())!;
+    expect(gallery.x + gallery.width).toBeLessThan(later.x);
+    expect(later.x + later.width).toBeLessThan(print.x);
+    for (const b of [gallery, later, print]) {
+      expect(b.y).toBeGreaterThanOrEqual(box.y - 1);
+      expect(b.y + b.height).toBeLessThanOrEqual(box.y + box.height + 1);
+      expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width + 1);
+    }
+    // Thumb-sized targets.
+    expect(later.width).toBeGreaterThanOrEqual(48);
+    expect(print.height).toBeGreaterThanOrEqual(48);
+    expect((await page.getByRole("checkbox", { name: "Ajouter à la galerie" }).locator("xpath=ancestor::label").boundingBox())!.height).toBeGreaterThanOrEqual(48);
+
+    // Bigger than with SCRUM-75's bar (or as big as the width allows).
+    const sheet = (await page.getByTestId("print-page").boundingBox())!;
+    expect(sheet.height >= size.before || sheet.width >= size.width - 20).toBe(true);
+    expect(sheet.height).toBeGreaterThanOrEqual(size.before);
+    expect(sheet.y + sheet.height).toBeLessThanOrEqual(box.y + 1);
+  });
+}
+
+test("panneau du texte ouvert : la rangée d'actions s'efface", async ({ page }) => {
+  await openReview(page);
+  await page.getByRole("button", { name: "Modifier le texte du tirage" }).click();
+  await expect(page.getByTestId("review-actions")).toHaveCount(0);
+  await page.getByRole("button", { name: "C'est bon" }).click();
+  await expect(page.getByTestId("review-actions")).toBeVisible();
 });
