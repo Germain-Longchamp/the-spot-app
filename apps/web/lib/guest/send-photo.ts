@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { env } from "@/lib/env";
 import { targetSize, THUMB_SIDE_PX } from "@/lib/guest/photo-size";
 import { centerCrop } from "@/lib/print/layout";
+import { makeMyPhotoPage } from "@/app/e/[token]/actions";
 
 /** Provisional: the real value depends on the printer's paper (SCRUM-26). */
 const JPEG_QUALITY = 0.85;
@@ -84,6 +85,8 @@ interface SendOptions {
   eventId: string;
   guestId: string;
   published: boolean;
+  /** The band's texts (SCRUM-79): kept with the photo, printed or not. */
+  frame: { line1: string; line2: string };
   onProgress: (ratio: number) => void;
   /** Tells the guest a retry is under way, when the network struggles. */
   onRetry?: () => void;
@@ -156,10 +159,16 @@ export async function sendPhoto(options: SendOptions): Promise<SendResult> {
         p_width: size.width,
         p_height: size.height,
         ...cropParams(size.width, size.height),
+        p_frame_line1: options.frame.line1,
+        p_frame_line2: options.frame.line2,
       });
       if (error) continue;
       if (registered?.result === "event_closed") return "event_closed";
-      return registered?.result === "created" ? "sent" : "failed";
+      if (registered?.result !== "created") return "failed";
+      // The whole page, made by the server (SCRUM-79). Never waited for:
+      // the bare photo shows until it exists.
+      makeMyPhotoPage(photoId, data.session.access_token).catch(() => {});
+      return "sent";
     } catch {
       // Lost connection: the next attempt starts over, safely.
     }

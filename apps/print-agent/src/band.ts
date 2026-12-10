@@ -20,7 +20,16 @@ import {
  * the print never depends on the fonts installed on the salon computer.
  */
 
-const ASSETS = join(__dirname, "..", "assets");
+let assets = join(__dirname, "..", "assets");
+
+/**
+ * Where the fonts and the icon are, for the web server that makes the pages
+ * of the gallery with this same code (SCRUM-79): bundled, it has no reliable
+ * __dirname. Before the first page only.
+ */
+export function setAssetsDir(dir: string): void {
+  assets = dir;
+}
 
 /** The title's fonts other than Inter (SCRUM-72), in the weight the web app uses. */
 const TITLE_FILES: Record<Exclude<FrameFont, "inter">, string> = {
@@ -33,7 +42,7 @@ const loaded = new Map<string, opentype.Font>();
 function loadFont(file: string): opentype.Font {
   let font = loaded.get(file);
   if (!font) {
-    font = opentype.loadSync(join(ASSETS, "fonts", file));
+    font = opentype.loadSync(join(assets, "fonts", file));
     loaded.set(file, font);
   }
   return font;
@@ -41,7 +50,7 @@ function loadFont(file: string): opentype.Font {
 
 let icon: Buffer | null = null;
 function loadIcon() {
-  icon ??= readFileSync(join(ASSETS, "icone-couleur.svg"));
+  icon ??= readFileSync(join(assets, "icone-couleur.svg"));
   return icon;
 }
 

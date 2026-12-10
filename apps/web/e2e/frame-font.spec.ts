@@ -78,7 +78,9 @@ test.describe("base de données", () => {
     );
     expect(trace.rows).toEqual([{ action: "set_frame_font", admin_user_id: admin }]);
 
-    await request(f.eventId, f.userId, f.photoId);
+    // A photo taken after the choice (SCRUM-79: a photo keeps its font).
+    const photo = await db.seedPhoto(f.eventId, f.guestId);
+    await request(f.eventId, f.userId, photo);
     const claimed = await db.service<Record<string, unknown>>("claim_print_job", f.eventId, "agent-test");
     expect(claimed.frame).toEqual({ line1: expect.any(String), line2: null, font: "dancing" });
   });
@@ -99,9 +101,16 @@ test.describe("base de données", () => {
     expect((first.frame as { font: string }).font).toBe("inter");
     await db.service("transition_print_job", before, "DONE", "agent", 1, "agent-test", null);
 
-    await request(f.eventId, f.userId, f.photoId);
+    // A new photo takes the new font; a new print of the old photo keeps the
+    // font of its page (SCRUM-79), shown in the gallery.
+    await request(f.eventId, f.userId, await db.seedPhoto(f.eventId, f.guestId));
     const second = await db.service<Record<string, unknown>>("claim_print_job", f.eventId, "agent-test");
     expect((second.frame as { font: string }).font).toBe("abril");
+    await db.service("transition_print_job", second.job_id, "DONE", "agent", 1, "agent-test", null);
+
+    await request(f.eventId, f.userId, f.photoId);
+    const again = await db.service<Record<string, unknown>>("claim_print_job", f.eventId, "agent-test");
+    expect((again.frame as { font: string }).font).toBe("inter");
   });
 
   test("tirage demandé avant cette version : Inter", async () => {

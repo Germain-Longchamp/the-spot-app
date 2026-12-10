@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ICON_SIZE, IconTile } from "@/components/ui/icon-tile";
 import { CheckIcon, ChevronRightIcon, PrinterIcon } from "@/components/ui/icons";
 import { AlbumItem, isActive, loadAlbum, queueText } from "@/lib/guest/album";
+import { askMissingPages } from "@/lib/guest/photo-page-retry";
 import { QUEUED_LABEL } from "@/lib/print/job-status";
 import { createClient } from "@/lib/supabase/client";
 
@@ -30,6 +31,7 @@ export function useAlbum(eventId: string, guestId: string, enabled: boolean) {
     else {
       setOffline(false);
       setItems(result);
+      askMissingPages(client.current, result);
     }
   }, [eventId, guestId]);
 

@@ -110,6 +110,7 @@ Décision de Germain du 2026-11-11, après la passation d'Alison (`docs/design/a
 
 - **Parcours** : l'invité prend une photo ; « Ajouter à la galerie de l'événement » est cochée par défaut ; il choisit « Imprimer » ou « Plus tard » (SCRUM-75, 78). La confirmation propose « Voir la galerie ».
 - **Galerie** : galerie ouverte, toutes les photos partagées et toutes celles de l'invité ; galerie fermée, seulement les siennes, avec « La galerie sera disponible plus tard » ; événement sans galerie, l'entrée s'appelle « Vos photos ». Les photos de l'invité portent la pastille « Vous », et « Non partagée » si elles ne sont visibles que de lui. Données : vue `gallery_photos` (RLS des photos, `is_mine` sans exposer l'auteur).
+- **Photo entière (SCRUM-79)** : la grille (vignettes au format 10 × 15, debout), la visionneuse, le téléchargement et le panneau opérateur montrent la page telle qu'imprimée, cadre et texte compris. Tant qu'elle n'est pas prête (quelques secondes après l'envoi), ou pour une photo d'avant, la photo seule s'affiche, sans message. « Vos tirages » garde son aperçu du tirage.
 - **Ses propres photos** : elles s'ouvrent dans la même visionneuse que les autres (SCRUM-55, ci-dessous), avec leur état d'impression en pastille. « Imprimer » n'est proposé que pour une photo jamais imprimée ou dont la dernière demande a été annulée ; pas de réimpression.
 - **Accueil** : le bandeau d'impression, sous les deux actions depuis SCRUM-57, ouvre « Vos tirages » (SCRUM-53). Mise à jour toutes les 5 secondes, dernier état connu si le réseau tombe.
 

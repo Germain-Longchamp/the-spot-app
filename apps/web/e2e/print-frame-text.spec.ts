@@ -195,7 +195,9 @@ test.describe("base de données", () => {
   test("l'agent reçoit le nom de l'événement avec le job", async () => {
     const f = await db.seed({ limit: 5 });
     await db.admin.query("update public.events set name = 'Camille & Hugo' where id = $1", [f.eventId]);
-    const { job_id } = await db.createPrintJob(f.userId, f.photoId, randomUUID());
+    // A photo sent after the change: it keeps the text of its moment (SCRUM-79).
+    const photo = await db.seedPhoto(f.eventId, f.guestId);
+    const { job_id } = await db.createPrintJob(f.userId, photo, randomUUID());
     await db.admin.query("update public.print_jobs set authorized_at = now() where id = $1", [job_id]);
 
     const claimed = await db.service<Record<string, unknown>>("claim_print_job", f.eventId, "agent-test");
