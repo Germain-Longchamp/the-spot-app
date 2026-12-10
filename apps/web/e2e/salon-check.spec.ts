@@ -76,7 +76,7 @@ test.describe("fiche de contrôle", () => {
       [{ keptAwake: false, sleep: { system: 1, display: 10, disk: 0 } }, "le Mac après 1 min, l'écran après 10 min", "start.sh"],
       [{ power: "battery" }, "Mac sur batterie", "chargeur"],
       [{ event: { name: "Salon démo", status: "closed" } }, "fermé", "rouvrir"],
-      [{ event: "missing" }, "Événement introuvable", "EVENT_ID"],
+      [{ event: "missing" }, "Événement introuvable", "choisir l'événement"],
       [{ config: { ok: true, printerName: null } }, "simulation", "PRINTER_NAME"],
     ];
     for (const [facts, label, fix] of cases) {

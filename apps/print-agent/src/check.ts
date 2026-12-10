@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { readFileSync } from "fs";
 import { loadConfig } from "./config";
 import { CupsPrinter, runCommand } from "./cups-printer";
 import { PrinterState } from "./printer";
@@ -57,7 +58,7 @@ export function evaluate(f: Facts): CheckLine[] {
   }
 
   if (f.event === "missing") {
-    add("fail", "Événement introuvable", "Vérifier EVENT_ID dans apps/print-agent/.env");
+    add("fail", "Événement introuvable", "Relancer scripts/salon/start.sh et choisir l'événement dans la liste");
   } else if (f.event) {
     if (f.event.status === "open") add("ok", `Événement « ${f.event.name} » ouvert`);
     else add("fail", `Événement « ${f.event.name} » fermé`, "Le rouvrir depuis l'espace admin");
@@ -172,13 +173,23 @@ export function render(lines: CheckLine[]): string {
     .join("\n");
 }
 
+function readLastEvent(): string | null {
+  try {
+    return readFileSync(".last-event", "utf8").split("\n")[0].trim() || null;
+  } catch {
+    return null;
+  }
+}
+
 async function gather(): Promise<Facts> {
   const quiet = (command: string, args: string[]) => runCommand(command, args, 8000).catch(() => null);
 
   let config: ReturnType<typeof loadConfig> | null = null;
   let configFact: Facts["config"];
   try {
-    config = loadConfig(process.env);
+    // Run on its own (npm run check): the event last chosen by start.sh.
+    const lastChosen = readLastEvent();
+    config = loadConfig(process.env.EVENT_ID || !lastChosen ? process.env : { ...process.env, EVENT_ID: lastChosen });
     configFact = { ok: true, printerName: config.printerName };
   } catch (error) {
     configFact = { ok: false, problem: error instanceof Error ? error.message : String(error) };

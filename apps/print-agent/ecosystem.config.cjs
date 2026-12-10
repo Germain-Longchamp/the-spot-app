@@ -10,6 +10,8 @@ module.exports = {
       restart_delay: 2000,
       // Lets a print in progress finish and report before PM2 kills the agent.
       kill_timeout: 30000,
+      // The event chosen by start.sh (SCRUM-76) wins over the one in .env.
+      ...(process.env.EVENT_ID ? { env: { EVENT_ID: process.env.EVENT_ID } } : {}),
     },
   ],
 };
