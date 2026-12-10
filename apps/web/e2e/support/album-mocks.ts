@@ -143,8 +143,12 @@ export async function mockAlbum(
         .map((job) => ({ photo_id: job.photo_id, ahead: state.ahead[job.photo_id] }))
     );
   });
+  // Only the prints page's question; the gallery's own read of the event
+  // goes on to the other mocks.
   await page.route("**/rest/v1/events?**", (route) =>
-    json(route, { auto_print: initial.autoPrint ?? false })
+    route.request().url().includes("auto_print")
+      ? json(route, { auto_print: initial.autoPrint ?? false })
+      : route.fallback()
   );
   await page.route("**/rest/v1/rpc/create_print_job", (route) => {
     const body = route.request().postDataJSON() as Record<string, unknown>;
