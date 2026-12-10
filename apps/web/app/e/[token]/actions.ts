@@ -13,6 +13,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 export async function makeMyPhotoPage(photoId: string, accessToken: string): Promise<boolean> {
   if (!UUID.test(photoId) || !accessToken) return false;
+  // No server key (tests, a local copy without it): the bare photo shows.
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return false;
   const client = createAdminClient();
 
   const { data: user, error } = await client.auth.getUser(accessToken);

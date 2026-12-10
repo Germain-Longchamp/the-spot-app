@@ -61,7 +61,9 @@ test.describe("base de données", () => {
   test("ligne 1 vidée : le texte du cadre de l'événement ; ligne 2 vide : rien", async () => {
     const f = await db.seed({ limit: 5 });
     await db.admin.query("update public.events set frame_title = 'Camille & Hugo' where id = $1", [f.eventId]);
-    const answer = await ask(f.userId, f.photoId, "   ", "");
+    // A photo sent after the change (it keeps the text of its moment, SCRUM-79).
+    const photo = await db.seedPhoto(f.eventId, f.guestId);
+    const answer = await ask(f.userId, photo, "   ", "");
     expect(await linesOf(answer.job_id!)).toEqual({ frame_line1: "Camille & Hugo", frame_line2: null });
   });
 
@@ -100,11 +102,12 @@ test.describe("base de données", () => {
   test("l'ancienne demande à deux arguments marche toujours (galerie, Vos tirages)", async () => {
     const f = await db.seed({ limit: 5 });
     await db.admin.query("update public.events set frame_title = 'Camille & Hugo' where id = $1", [f.eventId]);
+    const photo = await db.seedPhoto(f.eventId, f.guestId);
     // Named arguments, as PostgREST calls it: only one candidate each time.
     const answer = await db.as("authenticated", f.userId, async (client) => {
       const { rows } = await client.query(
         "select public.create_print_job(p_photo_id => $1, p_idempotency_key => $2) as r",
-        [f.photoId, randomUUID()]
+        [photo, randomUUID()]
       );
       return rows[0].r as { result: string; job_id: string };
     });
