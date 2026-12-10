@@ -158,6 +158,9 @@ export class CupsPrinter implements Printer {
             "-n", "1",
             "-o", `PageSize=${this.options.pageSize}`,
             "-o", "fit-to-page",
+            // Never let the driver print again on its own after an error:
+            // only the team's « Réessayer » starts a print again (SCRUM-76).
+            "-o", "PrintRetry=False",
             file,
           ],
           this.timeout * 2

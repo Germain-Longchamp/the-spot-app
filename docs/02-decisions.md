@@ -37,13 +37,16 @@
 | Suppression d'une photo (équipe) | Depuis le panneau opérateur, après confirmation : la photo quitte la galerie de tous, ses fichiers sont effacés, l'enregistrement reste (historique des impressions) et l'action est tracée. Refusée tant qu'une impression de la photo est en attente ou à vérifier (SCRUM-30, à confirmer par Germain) |
 | Réglages pendant le salon | Depuis le panneau opérateur : galerie (activée, ouverte), limite d'impressions (vide = sans limite, vaut pour les prochaines demandes seulement), fermeture de l'événement avec confirmation, réversible tant que rien n'est purgé. Chaque changement est tracé (SCRUM-32, à confirmer par Germain) |
 | Journal des erreurs | Sans service tiers : table `app_errors` dans Supabase (téléphones via `log_app_error`, limité à 20/min par téléphone et 300/min au total ; agent avec la clé serveur), lue avec `apps/web/scripts/recent-errors.mjs` ou le tableau de bord Supabase. L'agent écrit aussi un journal JSON local avec rotation (5 Mo × 5) et garde ses erreurs hors réseau. Liens secrets et identifiants masqués (SCRUM-41, à confirmer par Germain : service tiers et durée de conservation) |
+| Papier et Mac du salon | Tirages **brillants** (réglage par défaut du pilote) ; le Mac du salon est celui de Germain, mais le programme doit pouvoir passer sur un autre Mac (tutoriel pas à pas, `.env` transmis par AirDrop ou clé USB seulement) (Germain, 2026-12-10) |
+| Pas de nouvel essai automatique de CUPS | `PrintRetry` coupé sur la file de la DS620 : après une erreur, seul « Réessayer » de l'équipe relance un tirage, jamais CUPS de lui-même (Germain, 2026-12-10, SCRUM-76) |
+| Choix de l'événement servi par l'agent | **Étape 1 (SCRUM-76)** : au lancement de `scripts/salon/start.sh`, la liste des événements ouverts s'affiche et on choisit celui à imprimer, sans modifier `.env` à la main. **Étape 2, « postes d'impression » (validée, SCRUM-77)** : chaque agent (Mac, plus tard Raspberry Pi) devient un poste avec sa fiche dans l'admin (connecté ou non, état de l'imprimante) ; l'admin assigne un poste à un événement depuis la fiche de l'événement, l'agent bascule seul en quelques secondes (le tirage en cours se termine, les demandes de l'ancien événement restent en file). Le poste ne détient plus la clé serveur Supabase mais un jeton de poste, généré une fois par l'admin (seul son hash en base), révocable, qui ne donne accès qu'aux tirages de l'événement assigné. v1 : un poste sert un seul événement, un événement a un seul poste. Plus tard : choix du poste à la création de l'événement, Raspberry Pi livré avec son jeton (Germain, 2026-12-10) |
 | Jira | Backlog dans le projet SCRUM, version « v1 Salon », type Story |
 
 ## Questions ouvertes
 
 | # | Question | Story concernée | Qui répond |
 |---|---|---|---|
-| 1 | Brillant (réglage par défaut du pilote) ou mat, consommables et coût par tirage, Mac du salon = Mac de Germain ? Modèle, connexion et retour d'état tranchés le 2026-12-07 (DS620, USB, CUPS) | SCRUM-26, 42 | Germain |
+| 1 | Consommables et coût par tirage. Brillant et Mac du salon tranchés le 2026-12-10 | SCRUM-26, 42 | Germain |
 | 6 | Un invité peut-il retirer lui-même ses photos de la galerie, ou partager après coup une photo gardée pour lui ? (L'enregistrement est tranché, voir plus haut.) | SCRUM-28, 29, 63 | Germain |
 | 7 | Photo originale conservée, ou seulement l'image compressée ; dimensions cibles | SCRUM-17, 18, 20 | Germain, selon le format d'impression |
 | 8 | Création de l'événement de démo par script (sans écran) | SCRUM-14 | Germain |

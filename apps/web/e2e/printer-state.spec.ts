@@ -155,6 +155,8 @@ test.describe("impression par CUPS", () => {
     expect(lp).toContain("-n 1");
     expect(lp).toContain("PageSize=dnp6x4");
     expect(lp).toContain("fit-to-page");
+    // SCRUM-76: the driver never prints again on its own after an error.
+    expect(lp).toContain("-o PrintRetry=False");
     expect(calls.filter((call) => call.startsWith("lpstat"))).toHaveLength(3);
     expect(calls.some((call) => call.startsWith("cancel"))).toBe(false);
   });

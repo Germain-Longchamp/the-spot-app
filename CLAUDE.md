@@ -101,11 +101,12 @@ the-spot/
 - Opérateur : accès par lien secret (seul son hash est en base), validation job par job, et « Réessayer » relance directement
 - Impression automatique au choix de l'opérateur (SCRUM-71, 2026-12-07) : nouvel événement en validation de chaque tirage, bascule depuis le panneau opérateur
 
+- Agent d'impression (2026-12-10) : un agent sert un seul événement. D'abord choisi au lancement de `start.sh` (SCRUM-76), puis « postes d'impression » (SCRUM-77) assignés depuis l'admin, avec un jeton de poste à la place de la clé serveur (voir `docs/02-decisions.md`)
 - Plus d'import de photo (SCRUM-73, 2026-12-09) : seule la caméra de l'application, sans solution de secours ; en cas de caméra indisponible, un message et « Réessayer »
 
 ## Points ouverts (à ne pas trancher seul)
 
-- Brillant ou mat, consommables et coût par tirage, Mac du salon = Mac de Germain ? (SCRUM-26, 42). Modèle, connexion et format tranchés
+- Consommables et coût par tirage (SCRUM-26). Brillant, Mac du salon (celui de Germain, transmissible à un autre Mac) tranchés le 2026-12-10
 - Option galerie décochée par défaut (SCRUM-19)
 - Photo originale conservée ou seulement la version compressée (SCRUM-20)
 

@@ -6,7 +6,7 @@ Préparé et testé le 2026-12-07 sur le Mac de Germain (MacBook, macOS 14.8), b
 
 1. Installer le pilote DNP 5.2.7 et ajouter la DS620 dans Réglages Système → Imprimantes (voir `04-impression.md`).
 2. Installer Node.js 22 (nodejs.org, version LTS).
-3. Copier `apps/print-agent/.env.example` vers `apps/print-agent/.env` et le remplir : Supabase, `EVENT_ID` de l'événement, `PRINTER_NAME=Dai_Nippon_Printing_DP_DS620`.
+3. Copier `apps/print-agent/.env.example` vers `apps/print-agent/.env` et le remplir : Supabase, `PRINTER_NAME=Dai_Nippon_Printing_DP_DS620`. `EVENT_ID` est facultatif : l'événement se choisit au lancement.
 4. Lancer `scripts/salon/install-mac.sh` : il compile l'agent, installe PM2 et la rotation de ses journaux (5 × 5 Mo). Il peut être relancé sans risque et ne laisse rien tourner.
 5. Conseillé pendant le salon : Réglages Système → Général → Mise à jour de logiciels → Mises à jour automatiques, tout décocher.
 
@@ -23,11 +23,11 @@ Dans une fenêtre de Terminal laissée ouverte. Tant qu'elle tourne :
 - PM2 le relance en 2 s s'il s'arrête ;
 - le Mac, l'écran et le disque restent éveillés (`caffeinate`), sans réglage système ni mot de passe.
 
-La commande compile l'agent, le lance, affiche la fiche de contrôle, puis le journal de l'agent. **Ctrl+C ou fermer la fenêtre arrête tout** : l'agent finit le tirage en cours (30 s au plus), PM2 s'arrête, le Mac peut de nouveau se mettre en veille.
+La commande compile l'agent, **demande quel événement imprimer** (SCRUM-76), le lance, affiche la fiche de contrôle, puis le journal de l'agent. **Ctrl+C ou fermer la fenêtre arrête tout** : l'agent finit le tirage en cours (30 s au plus), PM2 s'arrête, le Mac peut de nouveau se mettre en veille.
 
 Après un redémarrage du Mac, la personne présente rouvre la session et relance la commande.
 
-**Changer d'événement** : modifier `EVENT_ID` dans `.env`, puis relancer la commande.
+**Choisir l'événement (SCRUM-76)** : au lancement, la liste numérotée des événements ouverts s'affiche (nom, date, code court) ; taper le numéro, ou Entrée pour celui proposé (le dernier imprimé sur ce Mac, sinon `EVENT_ID` du `.env`). Pour le donner directement : `scripts/salon/start.sh MARI23` (code court, visible dans l'admin). Un événement fermé ou un code inconnu arrête le lancement avec un message. Sans réseau, on propose de garder le dernier événement : l'agent attend la connexion. Le dernier choix est gardé dans `apps/print-agent/.last-event` (ignoré par git) ; `.env` n'est jamais réécrit. **Changer d'événement** : Ctrl+C, puis relancer et choisir. Plus tard, l'admin décidera quel poste imprime quel événement (SCRUM-77).
 
 ## Fiche de contrôle avant l'ouverture
 
