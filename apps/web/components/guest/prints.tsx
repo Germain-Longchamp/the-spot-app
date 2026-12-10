@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { PrintPreview } from "@/components/guest/print-preview";
+import { PrintRound, PrintSteps } from "@/components/guest/print-progress";
 import { PrintZoom } from "@/components/guest/print-zoom";
 import { Screen } from "@/components/guest/screen";
 import { PrinterStatus } from "@/components/printer-status";
@@ -18,7 +19,11 @@ import { signFullImage } from "@/lib/guest/gallery";
 import { createClient } from "@/lib/supabase/client";
 
 /** The card of one print: its state in a word, then what it means for the guest. */
-function describe(item: AlbumItem): { chip: string; detail: string; tone: string } {
+function describe(item: AlbumItem): {
+  chip: string;
+  detail: string;
+  tone: string;
+} {
   const print = item.print!;
   switch (print.status) {
     case "DONE":
@@ -31,7 +36,8 @@ function describe(item: AlbumItem): { chip: string; detail: string; tone: string
     case "FAILED":
       return {
         chip: "Un souci",
-        detail: "Un souci avec votre impression : rendez-vous auprès de l'équipe.",
+        detail:
+          "Un souci avec votre impression : rendez-vous auprès de l'équipe.",
         tone: "bg-danger text-surface",
       };
     case "PRINTING":
@@ -59,10 +65,12 @@ const THUMB_WIDTH = "6rem";
 function PrintCard({
   item,
   paused,
+  autoPrint,
   onZoom,
 }: {
   item: AlbumItem;
   paused: boolean;
+  autoPrint: boolean;
   onZoom: () => void;
 }) {
   const { chip, detail, tone } = describe(item);
@@ -72,29 +80,40 @@ function PrintCard({
   return (
     <li
       data-testid="print-card"
-      className={`flex items-center gap-4 rounded-2xl bg-surface p-3 shadow-card ${
+      className={`flex flex-col gap-3 rounded-2xl bg-surface p-3 shadow-card ${
         ready ? "border-2 border-brand" : "border border-divider"
       }`}
     >
-      <span className="shrink-0" style={{ width: THUMB_WIDTH }}>
-        <PrintPreview
-          src={item.thumbUrl}
-          maxWidth={THUMB_WIDTH}
-          frame={item.print!.frame}
-          crop={item.crop}
-          onOpen={item.thumbUrl ? onZoom : undefined}
-          openLabel="Voir ce tirage en grand"
-        />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}>{chip}</span>
-        <span role="status" aria-live="polite" className="text-sm text-muted">
-          {detail}
+      <div className="flex items-center gap-3">
+        <span className="shrink-0" style={{ width: THUMB_WIDTH }}>
+          <PrintPreview
+            src={item.thumbUrl}
+            maxWidth={THUMB_WIDTH}
+            frame={item.print!.frame}
+            crop={item.crop}
+            onOpen={item.thumbUrl ? onZoom : undefined}
+            openLabel="Voir ce tirage en grand"
+          />
         </span>
-        {waiting && paused && (
-          <span className="text-sm text-muted">Les impressions reprennent bientôt</span>
-        )}
-      </span>
+        <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+          <span
+            className={`rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}
+          >
+            {chip}
+          </span>
+          <span role="status" aria-live="polite" className="text-sm text-muted">
+            {detail}
+          </span>
+          {waiting && paused && (
+            <span className="text-sm text-muted">
+              Les impressions reprennent bientôt
+            </span>
+          )}
+        </span>
+        {/* At a glance (SCRUM-81): the place in the queue, or the state. */}
+        <PrintRound print={item.print!} />
+      </div>
+      <PrintSteps print={item.print!} autoPrint={autoPrint} />
     </li>
   );
 }
@@ -117,21 +136,43 @@ export function Prints({
   onBack: () => void;
   onTakePhoto: () => void;
 }) {
-  const prints = useMemo(() => sortPrints(items.filter((item) => isActive(item))), [items]);
+  const prints = useMemo(
+    () => sortPrints(items.filter((item) => isActive(item))),
+    [items],
+  );
   const waiting = prints.some((item) => item.print!.status === "PENDING");
   const client = useMemo(() => createClient(), []);
   const [paused, setPaused] = useState(false);
+  // Automatic printing (SCRUM-71): no "Validée" step. Unread: the team's.
+  const [autoPrint, setAutoPrint] = useState(false);
+  useEffect(() => {
+    let active = true;
+    client
+      .from("events")
+      .select("auto_print")
+      .eq("id", eventId)
+      .maybeSingle()
+      .then(({ data }) => active && setAutoPrint(data?.auto_print === true));
+    return () => {
+      active = false;
+    };
+  }, [client, eventId]);
   // The print shown full screen; the queue stays underneath, where it was.
   const [zoomed, setZoomed] = useState<string | null>(null);
-  const zoomedItem = prints.find((item) => item.photoId === zoomed && item.thumbUrl);
+  const zoomedItem = prints.find(
+    (item) => item.photoId === zoomed && item.thumbUrl,
+  );
   // Full screen deserves the full image; the thumbnail shows until it is signed.
-  const [fullUrl, setFullUrl] = useState<{ photoId: string; url: string } | null>(null);
+  const [fullUrl, setFullUrl] = useState<{
+    photoId: string;
+    url: string;
+  } | null>(null);
   const zoomedPath = zoomedItem?.fullPath;
   useEffect(() => {
     if (!zoomed || !zoomedPath) return;
     let active = true;
     signFullImage(client, zoomedPath).then(
-      (url) => active && url && setFullUrl({ photoId: zoomed, url })
+      (url) => active && url && setFullUrl({ photoId: zoomed, url }),
     );
     return () => {
       active = false;
@@ -156,7 +197,11 @@ export function Prints({
       back={{ label: "Accueil", onClick: onBack }}
       footer={
         prints.length > 0 ? (
-          <Button variant="secondary" icon={<CameraIcon size={20} />} onClick={onTakePhoto}>
+          <Button
+            variant="secondary"
+            icon={<CameraIcon size={20} />}
+            onClick={onTakePhoto}
+          >
             Prendre une autre photo
           </Button>
         ) : (
@@ -167,7 +212,9 @@ export function Prints({
       }
     >
       <div className="flex flex-col gap-1">
-        <span className="text-xs uppercase tracking-[0.18em] text-muted">File d&apos;impression</span>
+        <span className="text-xs uppercase tracking-[0.18em] text-muted">
+          File d&apos;impression
+        </span>
         <h1 className="text-2xl font-semibold text-accent">Vos tirages</h1>
         {prints.length > 0 && (
           <span data-testid="prints-summary" className="text-sm text-muted">
@@ -186,17 +233,24 @@ export function Prints({
               key={item.photoId}
               item={item}
               paused={paused}
+              autoPrint={autoPrint}
               onZoom={() => setZoomed(item.photoId)}
             />
           ))}
         </ul>
       ) : (
-        <p className="text-muted">Aucun tirage en cours. Prenez une photo pour en lancer un.</p>
+        <p className="text-muted">
+          Aucun tirage en cours. Prenez une photo pour en lancer un.
+        </p>
       )}
 
       {zoomedItem && (
         <PrintZoom
-          src={fullUrl?.photoId === zoomedItem.photoId ? fullUrl.url : zoomedItem.thumbUrl!}
+          src={
+            fullUrl?.photoId === zoomedItem.photoId
+              ? fullUrl.url
+              : zoomedItem.thumbUrl!
+          }
           frame={zoomedItem.print!.frame}
           crop={zoomedItem.crop}
           onClose={() => setZoomed(null)}
@@ -211,8 +265,8 @@ export function Prints({
 
       {prints.length > 0 && (
         <p className="rounded-xl bg-brand-soft p-4 text-sm text-on-brand">
-          Vous pouvez fermer cette page : vos tirages restent suivis. Revenez ici pour savoir
-          quand c&apos;est prêt.
+          Vous pouvez fermer cette page : vos tirages restent suivis. Revenez
+          ici pour savoir quand c&apos;est prêt.
         </p>
       )}
     </Screen>
