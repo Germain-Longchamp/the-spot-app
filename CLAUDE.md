@@ -102,6 +102,7 @@ the-spot/
 - Impression automatique au choix de l'opérateur (SCRUM-71, 2026-12-07) : nouvel événement en validation de chaque tirage, bascule depuis le panneau opérateur
 
 - Agent d'impression (2026-12-10) : un agent sert un seul événement. D'abord choisi au lancement de `start.sh` (SCRUM-76), puis « postes d'impression » (SCRUM-77) assignés depuis l'admin, avec un jeton de poste à la place de la clé serveur (voir `docs/02-decisions.md`)
+- Photo entière partout (SCRUM-79, 2026-12-10) : texte et police gardés sur la photo, page entière fabriquée une fois par le serveur avec le code de l'agent ; galerie, opérateur et export la montrent, l'export ne contient qu'elle
 - Plus d'import de photo (SCRUM-73, 2026-12-09) : seule la caméra de l'application, sans solution de secours ; en cas de caméra indisponible, un message et « Réessayer »
 
 ## Points ouverts (à ne pas trancher seul)

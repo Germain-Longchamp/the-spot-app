@@ -18,6 +18,9 @@ export interface GalleryRow {
   id: string;
   storage_path: string;
   thumb_path: string | null;
+  /** The whole page and its light version (SCRUM-79); null until made. */
+  print_path?: string | null;
+  print_thumb_path?: string | null;
   is_published: boolean;
   is_mine: boolean;
   created_at: string;
@@ -44,7 +47,7 @@ export async function loadGalleryRows(
   try {
     const { data, error } = await supabase
       .from("gallery_photos")
-      .select("id, storage_path, thumb_path, is_published, is_mine, created_at")
+      .select("id, storage_path, thumb_path, print_path, print_thumb_path, is_published, is_mine, created_at")
       .eq("event_id", eventId)
       .order("created_at", { ascending: false })
       .range(from, to);
@@ -54,6 +57,19 @@ export async function loadGalleryRows(
   }
 }
 
+/**
+ * What a guest sees of a photo (SCRUM-79): its whole page, frame and texts
+ * included, once the server made it; before that, or for photos sent before
+ * this version, the photo itself.
+ */
+export function gridPath(row: Pick<GalleryRow, "print_thumb_path" | "thumb_path" | "storage_path">): string {
+  return row.print_thumb_path ?? row.thumb_path ?? row.storage_path;
+}
+
+export function fullPathOf(row: Pick<GalleryRow, "print_path" | "storage_path">): string {
+  return row.print_path ?? row.storage_path;
+}
+
 /** Signs the thumbnails; a photo whose file is gone is left out. */
 export async function toGalleryPhotos(
   supabase: SupabaseClient,
@@ -61,19 +77,16 @@ export async function toGalleryPhotos(
 ): Promise<GalleryPhoto[] | null> {
   if (!rows.length) return [];
   try {
-    const urls = await signPaths(
-      supabase,
-      rows.map((row) => row.thumb_path ?? row.storage_path)
-    );
+    const urls = await signPaths(supabase, rows.map(gridPath));
     if (!urls) return null;
     return rows.flatMap((row) => {
-      const thumbUrl = urls.get(row.thumb_path ?? row.storage_path);
+      const thumbUrl = urls.get(gridPath(row));
       return thumbUrl
         ? [
             {
               id: row.id,
               thumbUrl,
-              fullPath: row.storage_path,
+              fullPath: fullPathOf(row),
               mine: row.is_mine,
               shared: row.is_published,
               createdAt: row.created_at,

@@ -56,10 +56,10 @@ export function GalleryModeration({
                 <img
                   src={photo.thumbUrl}
                   alt="Photo publiée"
-                  className="aspect-square w-full rounded-xl object-cover"
+                  className="aspect-[2/3] w-full rounded-xl bg-surface object-cover"
                 />
               ) : (
-                <div className="flex aspect-square items-center justify-center rounded-xl bg-background text-center text-xs text-muted">
+                <div className="flex aspect-[2/3] items-center justify-center rounded-xl bg-background text-center text-xs text-muted">
                   Photo indisponible
                 </div>
               )}

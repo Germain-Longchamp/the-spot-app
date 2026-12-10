@@ -163,7 +163,7 @@ export async function loadSnapshot(
     client.rpc("get_printer_status", { p_event_id: eventId }),
     client
       .from("photos")
-      .select("id, storage_path, thumb_path")
+      .select("id, storage_path, thumb_path, print_thumb_path")
       .eq("event_id", eventId)
       .eq("is_published", true)
       .is("deleted_at", null)
@@ -211,11 +211,12 @@ export async function loadSnapshot(
 /** A missing thumbnail must never hide a photo the team may want to remove. */
 async function galleryItems(
   client: SupabaseClient,
-  rows: { id: string; storage_path: string; thumb_path: string | null }[],
+  rows: { id: string; storage_path: string; thumb_path: string | null; print_thumb_path?: string | null }[],
 ): Promise<GalleryItem[]> {
   if (rows.length === 0) return [];
+  // The whole page, as the guests see it (SCRUM-79).
   const pathOf = (row: (typeof rows)[number]) =>
-    row.thumb_path ?? row.storage_path;
+    row.print_thumb_path ?? row.thumb_path ?? row.storage_path;
   const { data } = await client.storage
     .from(PHOTOS_BUCKET)
     .createSignedUrls(rows.map(pathOf), THUMBNAIL_SECONDS);

@@ -18,7 +18,11 @@
       }
     ],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      // The print agent's files, used by the server (SCRUM-79), find their
+      // packages here: Vercel does not install the agent's.
+      "sharp": ["./node_modules/sharp"],
+      "opentype.js": ["./node_modules/@types/opentype.js"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],

@@ -132,6 +132,7 @@ export function PhotoPreview({
         eventId,
         guestId,
         published: galleryEnabled && published,
+        frame: { line1: tidy(line1), line2: tidy(line2) },
         onProgress: setProgress,
         onRetry: () => setRetrying(true),
       });

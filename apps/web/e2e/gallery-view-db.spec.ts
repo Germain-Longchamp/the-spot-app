@@ -273,6 +273,9 @@ test("la vue de galerie n'a aucune colonne d'identité d'invité", async () => {
     "is_published",
     "created_at",
     "is_mine",
+    // SCRUM-79: the whole page and its light version.
+    "print_path",
+    "print_thumb_path",
   ]);
   expect(columns.some((name) => name.includes("guest") || name.includes("user"))).toBe(false);
 });

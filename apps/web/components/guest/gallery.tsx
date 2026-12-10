@@ -389,7 +389,7 @@ function GalleryGrid({
                 alt="Photo de la galerie"
                 loading="lazy"
                 onError={() => forget(photo.id)}
-                className="aspect-square w-full rounded-lg object-cover transition-transform active:scale-95"
+                className="aspect-[2/3] w-full rounded-lg bg-surface object-cover transition-transform active:scale-95"
               />
             </button>
             {photo.mine && (

@@ -24,7 +24,7 @@ export const row = (id: string, created_at = "2026-11-06T13:00:00.000Z") => ({
 export async function mockGallery(
   page: Page,
   initial: string[],
-  options: { missing?: string[]; mine?: string[] } = {}
+  options: { missing?: string[]; mine?: string[]; withPage?: string[] } = {}
 ) {
   const asked = {
     ids: [...initial],
@@ -65,6 +65,13 @@ export async function mockGallery(
       asked.ids.slice(from, from + limit).map((id) => ({
         ...row(id, stampOf(id)),
         is_mine: (options.mine ?? []).includes(id),
+        // The whole page, once the server made it (SCRUM-79).
+        ...((options.withPage ?? []).includes(id)
+          ? {
+              print_path: `${TEST_EVENT.id}/someone/${id}-print.jpg`,
+              print_thumb_path: `${TEST_EVENT.id}/someone/${id}-print-thumb.jpg`,
+            }
+          : { print_path: null, print_thumb_path: null }),
       }))
     );
   });

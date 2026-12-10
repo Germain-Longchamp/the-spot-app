@@ -16,6 +16,11 @@ export interface AlbumItem {
   crop: CropZone | null;
   /** The latest print request for this photo, if any. */
   print: AlbumPrint | null;
+  /**
+   * Its whole page was not made when it was sent (SCRUM-79): to ask again.
+   * Photos sent before have no band text recorded and never need one.
+   */
+  needsPage?: boolean;
 }
 
 export interface AlbumPrint {
@@ -135,7 +140,7 @@ export async function loadAlbum(
     const [photos, prints] = await Promise.all([
       supabase
         .from("photos")
-        .select("id, storage_path, thumb_path, is_published, created_at, crop_x, crop_y, crop_w, crop_h")
+        .select("id, storage_path, thumb_path, is_published, created_at, crop_x, crop_y, crop_w, crop_h, frame_line1, print_path")
         .eq("event_id", eventId)
         .eq("guest_id", guestId)
         .is("deleted_at", null)
@@ -198,12 +203,19 @@ export async function loadAlbum(
         createdAt: row.created_at,
         crop: cropOf(row),
         print: latest.get(row.id) ?? null,
+        needsPage:
+          Boolean(row.frame_line1) &&
+          !row.print_path &&
+          Date.now() - Date.parse(row.created_at) > PAGE_GRACE_MS,
       }))
     );
   } catch {
     return null;
   }
 }
+
+/** Long enough for the page made right after sending (send-photo.ts). */
+const PAGE_GRACE_MS = 30_000;
 
 /** The zone stored with the photo, or null when it has none (all or nothing). */
 export function cropOf(row: {

@@ -36,6 +36,8 @@ Identité anonyme d'un invité, rattachée à une session Supabase anonyme.
 | guest_id | uuid | |
 | storage_path | text | image envoyée |
 | thumb_path | text | vignette de galerie |
+| frame_line1, frame_line2, frame_font | text | texte et police de la bande, gardés à l'envoi (SCRUM-79) ; ligne 1 vide : texte du cadre de l'événement, puis son nom ; effacés avec la photo |
+| print_path, print_thumb_path | text | page entière (photo, cadre, bande) et sa vignette, fabriquées une fois par le serveur (`-print.jpg`, `-print-thumb.jpg` à côté de la photo) ; nulles pour les photos d'avant SCRUM-79 : la galerie et l'export prennent alors la photo |
 | is_published | bool | **faux par défaut** |
 | idempotency_key | text | unique par envoi |
 | created_at | timestamptz | |
