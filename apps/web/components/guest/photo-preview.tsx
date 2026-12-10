@@ -318,7 +318,7 @@ export function PhotoPreview({
               )}
               {error && <ErrorMessage>{error}</ErrorMessage>}
 
-              <div data-testid="review-actions" className="flex shrink-0 items-center justify-between gap-2 px-1">
+              <div data-testid="review-actions" className="flex shrink-0 items-center justify-between gap-1.5 px-0.5 min-[360px]:gap-2 min-[360px]:px-1">
                 {galleryEnabled ? (
                   <div className="relative">
                     {/* What sharing means, said once when it is turned on. */}
@@ -345,7 +345,7 @@ export function PhotoPreview({
                   <span />
                 )}
 
-                <div className="flex items-center gap-2 min-[360px]:gap-3">
+                <div className="flex items-center gap-1.5 min-[360px]:gap-3">
                   {/* For a photo the guest does not want printed right away
                       (Germain, 2026-12-09): sent and kept, printable later. */}
                   <button
@@ -363,7 +363,7 @@ export function PhotoPreview({
                     type="button"
                     onClick={printPhoto}
                     disabled={print.finished || unavailable !== null}
-                    className="inline-flex h-14 items-center gap-2 whitespace-nowrap rounded-full bg-accent px-4 min-[360px]:px-5 font-semibold text-on-accent shadow-lift transition-transform active:scale-95 active:bg-accent-pressed disabled:bg-divider disabled:text-muted disabled:shadow-none"
+                    className="inline-flex h-14 items-center gap-1.5 whitespace-nowrap rounded-full bg-accent px-3.5 min-[360px]:gap-2 min-[360px]:px-5 font-semibold text-on-accent shadow-lift transition-transform active:scale-95 active:bg-accent-pressed disabled:bg-divider disabled:text-muted disabled:shadow-none"
                   >
                     <PrinterIcon size={20} />
                     Imprimer
