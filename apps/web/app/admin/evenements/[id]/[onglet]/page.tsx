@@ -5,6 +5,7 @@ import {
   resetOperatorLinkAction,
   setFrameFontAction,
   setFrameStyleAction,
+  setPhotoFiltersAction,
   setFrameTitleAction,
 } from "@/app/admin/actions";
 import { EventNotFound } from "@/components/admin/event-not-found";
@@ -24,6 +25,7 @@ const actions = {
   onFrameTitle: setFrameTitleAction,
   onFrameFont: setFrameFontAction,
   onFrameStyle: setFrameStyleAction,
+  onPhotoFilters: setPhotoFiltersAction,
   onExport: exportPhotosAction,
   onPurge: purgeEventAction,
 };

@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { DENIED, FAILED } from "@/components/admin/create-event-form";
 import { FrameFontPicker, type FrameFontOutcome } from "@/components/admin/frame-font-picker";
 import { FrameStylePicker, type FrameStyleOutcome } from "@/components/admin/frame-style-picker";
+import { PhotoFiltersToggle, type PhotoFiltersOutcome } from "@/components/admin/photo-filters-toggle";
 import { PrintPreview } from "@/components/guest/print-preview";
 import { Button } from "@/components/ui/button";
 import type { AdminEvent, FrameStyle, FrameTitleResult } from "@/lib/admin/events";
@@ -28,11 +29,13 @@ export function FrameTitleForm({
   onSave,
   onSaveFont,
   onSaveStyle,
+  onSavePhotoFilters,
 }: {
   event: AdminEvent;
   onSave: (title: string) => Promise<FrameTitleOutcome>;
   onSaveFont: (font: string) => Promise<FrameFontOutcome>;
   onSaveStyle: (form: FormData) => Promise<FrameStyleOutcome>;
+  onSavePhotoFilters: (enabled: boolean) => Promise<PhotoFiltersOutcome>;
 }) {
   const [title, setTitle] = useState(event.frameTitle ?? "");
   const [font, setFont] = useState<FrameFont>(event.frameFont);
@@ -121,6 +124,7 @@ export function FrameTitleForm({
           }}
           onSave={onSaveStyle}
         />
+        <PhotoFiltersToggle initial={event.photoFilters} onSave={onSavePhotoFilters} />
       </div>
       <div
         data-testid="frame-title-preview"

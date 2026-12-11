@@ -53,6 +53,8 @@ export interface AdminEvent {
   frameFont: FrameFont;
   /** The paper and the texts' colour of the prints (SCRUM-85). */
   frameStyle: FrameStyle;
+  /** The guests may choose a filter for their photo (SCRUM-86). */
+  photoFilters: boolean;
   /** A short-lived link to the background image, for the preview; set by the page. */
   frameBackgroundUrl?: string | null;
   /** A purge was started but did not finish: it must be started again (SCRUM-35). */
@@ -79,12 +81,13 @@ interface EventRow {
   frame_background: string | null;
   frame_background_path: string | null;
   frame_text_color: string | null;
+  photo_filters: boolean | null;
   purge_started_at: string | null;
   purged_at: string | null;
 }
 
 const COLUMNS =
-  "id, name, event_date, status, access_token, short_code, created_at, frame_title, frame_font, frame_background, frame_background_path, frame_text_color, purge_started_at, purged_at";
+  "id, name, event_date, status, access_token, short_code, created_at, frame_title, frame_font, frame_background, frame_background_path, frame_text_color, photo_filters, purge_started_at, purged_at";
 
 function toAdminEvent(row: EventRow): AdminEvent {
   return {
@@ -102,6 +105,7 @@ function toAdminEvent(row: EventRow): AdminEvent {
       backgroundPath: row.frame_background_path,
       textColor: frameTextColorOf(row.frame_text_color),
     },
+    photoFilters: row.photo_filters !== false,
     purging: row.purge_started_at !== null && row.purged_at === null,
     purgedAt: row.purged_at,
   };
@@ -228,6 +232,25 @@ export async function setFrameFont(
   });
   if (error || data?.result !== "applied") return { kind: "error" };
   return { kind: "applied", frameFont: frameFontOf(data.frame_font) };
+}
+
+export type PhotoFiltersResult = { kind: "applied"; photoFilters: boolean } | { kind: "error" };
+
+/** Offers the photo filters to the event's guests, or not (SCRUM-86). Traced. */
+export async function setPhotoFilters(
+  client: SupabaseClient,
+  adminUserId: string,
+  eventId: string,
+  enabled: boolean,
+): Promise<PhotoFiltersResult> {
+  if (!UUID.test(eventId) || typeof enabled !== "boolean") return { kind: "error" };
+  const { data, error } = await client.rpc("admin_set_photo_filters", {
+    p_admin_user_id: adminUserId,
+    p_event_id: eventId,
+    p_enabled: enabled,
+  });
+  if (error || data?.result !== "applied") return { kind: "error" };
+  return { kind: "applied", photoFilters: data.photo_filters === true };
 }
 
 /** The paper and the texts' colour of an event's prints (SCRUM-85). */

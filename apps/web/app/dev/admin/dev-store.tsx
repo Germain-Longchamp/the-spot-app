@@ -37,6 +37,7 @@ function demoEvent(): AdminEvent {
     frameTitle: null,
     frameFont: "inter",
     frameStyle: { ...DEFAULT_STYLE },
+    photoFilters: true,
     purging: false,
     purgedAt: null,
   };
@@ -61,6 +62,7 @@ function otherEvents(): AdminEvent[] {
       frameTitle: null,
       frameFont: "inter",
       frameStyle: { ...DEFAULT_STYLE },
+    photoFilters: true,
       purging: n === 8,
       purgedAt: n === 12 || n === 24 ? "2026-12-01T10:00:00Z" : null,
     };
@@ -123,6 +125,7 @@ interface Modes {
   police: string | null;
   /** ?fond=reseau: the first image does not reach the server (SCRUM-85). */
   fond: string | null;
+  filtres: string | null;
   evenement: string | null;
   evenements: string | null;
   chiffres: string | null;
@@ -158,6 +161,7 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
       purge: params.get("purge"),
       police: params.get("police"),
       fond: params.get("fond"),
+      filtres: params.get("filtres"),
       evenement: params.get("evenement"),
       evenements: params.get("evenements"),
       chiffres: params.get("chiffres"),
@@ -180,6 +184,7 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
   const [titles, setTitles] = useState<string[]>([]);
   const [fonts, setFonts] = useState<string[]>([]);
   const [styles, setStyles] = useState<string[]>([]);
+  const [filterCalls, setFilterCalls] = useState<string[]>([]);
   const imageFailures = useRef(0);
   const [purges, setPurges] = useState(0);
   const [resets, setResets] = useState(0);
@@ -209,6 +214,7 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
           frameTitle: null,
           frameFont: "inter",
           frameStyle: { ...DEFAULT_STYLE },
+    photoFilters: true,
           purging: false,
           purgedAt: null,
         };
@@ -263,6 +269,14 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
           update(eventId, { frameStyle: style, frameBackgroundUrl: url ?? current.frameBackgroundUrl ?? null });
           return { kind: "applied", style, backgroundUrl: url ?? current.frameBackgroundUrl ?? null };
         },
+        /** ?filtres=refus: the session has expired. */
+        async onPhotoFilters(eventId, enabled) {
+          await wait(200);
+          if (modes.filtres === "refus") return { kind: "denied" };
+          setFilterCalls((list) => [...list, String(enabled)]);
+          update(eventId, { photoFilters: enabled });
+          return { kind: "applied", photoFilters: enabled };
+        },
         /** ?export=empty | denied | missing (the 2nd file is gone from Storage). */
         async onExport(): Promise<ExportOutcome> {
           await wait(200);
@@ -314,6 +328,7 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
       <p data-testid="frame-title-calls" className="sr-only">{titles.join("|")}</p>
       <p data-testid="frame-font-calls" className="sr-only">{fonts.join("|")}</p>
       <p data-testid="frame-style-calls" className="sr-only">{styles.join("|")}</p>
+      <p data-testid="photo-filters-calls" className="sr-only">{filterCalls.join("|")}</p>
       <AdminShell base="/dev/admin" email="equipe@example.com" onSignOut={() => undefined}>
         {children}
       </AdminShell>

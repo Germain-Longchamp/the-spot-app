@@ -26,6 +26,8 @@ export interface GuestEvent {
   frameBackground: FrameBackground;
   frameBackgroundPath: string | null;
   frameTextColor: FrameTextColor;
+  /** The guests may choose a filter on « Votre photo » (SCRUM-86). */
+  photoFilters: boolean;
 }
 
 export type EntryOutcome =
@@ -81,6 +83,8 @@ export async function enterEvent(
         frameBackground: frameBackgroundOf(data.event.frame_background),
         frameBackgroundPath: data.event.frame_background_path ?? null,
         frameTextColor: frameTextColorOf(data.event.frame_text_color),
+        // Absent from servers before SCRUM-86: on, as the default.
+        photoFilters: data.event.photo_filters !== false,
       },
     };
   } catch {

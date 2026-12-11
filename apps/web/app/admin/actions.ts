@@ -12,7 +12,7 @@ import {
   setFrameTitle,
 } from "@/lib/admin/events";
 import { ExportResult, prepareExport } from "@/lib/admin/export";
-import type { FrameStyleResult } from "@/lib/admin/events";
+import { setPhotoFilters, type FrameStyleResult, type PhotoFiltersResult } from "@/lib/admin/events";
 import { setFrameStyle } from "@/lib/admin/frame-style";
 import { PurgeResult, purgeEvent } from "@/lib/admin/purge";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -50,6 +50,16 @@ export async function setFrameFontAction(
   const session = await adminSession();
   if (session.kind !== "admin") return { kind: "denied" };
   return setFrameFont(createAdminClient(), session.user.id, eventId, font);
+}
+
+/** The photo filters offered to the guests, or not (SCRUM-86). */
+export async function setPhotoFiltersAction(
+  eventId: string,
+  enabled: boolean,
+): Promise<PhotoFiltersResult | { kind: "denied" }> {
+  const session = await adminSession();
+  if (session.kind !== "admin") return { kind: "denied" };
+  return setPhotoFilters(createAdminClient(), session.user.id, eventId, enabled);
 }
 
 /**
