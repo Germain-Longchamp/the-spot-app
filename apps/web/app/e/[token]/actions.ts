@@ -32,7 +32,7 @@ export async function makeMyPhotoPage(photoId: string, accessToken: string): Pro
       const { data } = await client
         .from("photos")
         .select(
-          "id, storage_path, frame_line1, frame_line2, frame_font, crop_x, crop_y, crop_w, crop_h, print_path, deleted_at"
+          "id, storage_path, frame_line1, frame_line2, frame_font, frame_background, frame_background_path, frame_text_color, crop_x, crop_y, crop_w, crop_h, print_path, deleted_at"
         )
         .eq("id", id)
         .maybeSingle();

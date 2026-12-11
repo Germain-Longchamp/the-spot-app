@@ -12,6 +12,8 @@ export interface ClaimedJob {
   crop?: CropZone | null;
   /** The texts of the band below the photo (SCRUM-60). */
   frame?: FrameText | null;
+  /** The event's background image in Storage (SCRUM-85), when the frame asks for it. */
+  backgroundPath?: string | null;
 }
 
 export type JobReport = "DONE" | "FAILED";

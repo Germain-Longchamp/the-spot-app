@@ -1,6 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { reportError, setErrorEvent } from "@/lib/errors/report";
-import { frameFontOf, type FrameFont } from "@/lib/print/layout";
+import {
+  frameBackgroundOf,
+  frameFontOf,
+  frameTextColorOf,
+  type FrameBackground,
+  type FrameFont,
+  type FrameTextColor,
+} from "@/lib/print/layout";
 
 export interface GuestEvent {
   id: string;
@@ -15,6 +22,10 @@ export interface GuestEvent {
   frameTitle: string;
   /** The title's font on the print (SCRUM-72). */
   frameFont: FrameFont;
+  /** The paper of the prints and its image in Storage, the texts' colour (SCRUM-85). */
+  frameBackground: FrameBackground;
+  frameBackgroundPath: string | null;
+  frameTextColor: FrameTextColor;
 }
 
 export type EntryOutcome =
@@ -67,6 +78,9 @@ export async function enterEvent(
         galleryVisible: data.event.gallery_visible,
         frameTitle: data.event.frame_title || data.event.name,
         frameFont: frameFontOf(data.event.frame_font),
+        frameBackground: frameBackgroundOf(data.event.frame_background),
+        frameBackgroundPath: data.event.frame_background_path ?? null,
+        frameTextColor: frameTextColorOf(data.event.frame_text_color),
       },
     };
   } catch {

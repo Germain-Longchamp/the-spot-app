@@ -12,6 +12,8 @@ import {
   setFrameTitle,
 } from "@/lib/admin/events";
 import { ExportResult, prepareExport } from "@/lib/admin/export";
+import type { FrameStyleResult } from "@/lib/admin/events";
+import { setFrameStyle } from "@/lib/admin/frame-style";
 import { PurgeResult, purgeEvent } from "@/lib/admin/purge";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -48,6 +50,24 @@ export async function setFrameFontAction(
   const session = await adminSession();
   if (session.kind !== "admin") return { kind: "denied" };
   return setFrameFont(createAdminClient(), session.user.id, eventId, font);
+}
+
+/**
+ * The paper and the texts' colour (SCRUM-85). A form, so that the image
+ * travels as a file: "background", "textColor" and, optionally, "image".
+ */
+export async function setFrameStyleAction(
+  eventId: string,
+  form: FormData,
+): Promise<FrameStyleResult | { kind: "denied" }> {
+  const session = await adminSession();
+  if (session.kind !== "admin") return { kind: "denied" };
+  const image = form.get("image");
+  return setFrameStyle(createAdminClient(), session.user.id, eventId, {
+    background: String(form.get("background") ?? ""),
+    textColor: String(form.get("textColor") ?? ""),
+    image: image instanceof Blob && image.size > 0 ? image : null,
+  });
 }
 
 /** The photo list and its short-lived links; the browser builds the zip. */

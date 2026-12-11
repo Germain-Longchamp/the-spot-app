@@ -10,8 +10,12 @@ import {
   cleanLine,
   fitLine,
   CropZone,
+  FRAME_BACKGROUNDS,
+  FRAME_TEXT_COLORS,
+  frameBackgroundOf,
   frameFontOf,
   FrameText,
+  frameTextColorOf,
   pageLayoutPercent,
   PHOTO_LOGO,
   PRINT_LAYOUT,
@@ -216,6 +220,8 @@ function Band({
   const all = useBandLines(frame);
   const [ref, widthPx] = useWidth();
   const lines = all.filter((line) => line.text.length > 0);
+  // The event's colour (SCRUM-85): raspberry and grey by default.
+  const colors = FRAME_TEXT_COLORS[frameTextColorOf(frame.textColor)];
   const showHint = Boolean(hint) && !all[1]?.text;
   const bandTop = layout.photo.top + layout.photo.height;
 
@@ -258,7 +264,7 @@ function Band({
                 lineHeight: BAND.lineHeight,
                 fontWeight: line.style.bold ? 700 : 400,
                 letterSpacing: `${line.style.letterSpacingEm}em`,
-                color: line.style.color,
+                color: all.indexOf(line) === 0 ? colors.line1 : colors.line2,
               }}
             >
               {line.text}
@@ -342,6 +348,7 @@ export function PrintPreview({
   crop,
   onEditText,
   subtitleHint,
+  backgroundSrc,
 }: {
   /** null: the photo could not be loaded; the page and its band stay. */
   src: string | null;
@@ -355,7 +362,11 @@ export function PrintPreview({
   onEditText?: () => void;
   /** Shown in place of an empty line 2, on screen only (SCRUM-83). */
   subtitleHint?: string;
+  /** The event's background image (SCRUM-85), when the frame asks for one. */
+  backgroundSrc?: string | null;
 }) {
+  const background = frameBackgroundOf(frame?.background);
+  const backgroundImage = frame && background === "image" ? backgroundSrc ?? null : null;
   const ratio = layout.pageRatio;
   const width = fit
     ? `min(100cqw, calc(100cqh * ${ratio}))`
@@ -364,9 +375,24 @@ export function PrintPreview({
   const sheet = (
     <div
       data-testid="print-page"
-      className="relative mx-auto shrink-0 rounded-sm bg-surface shadow-lift [container-type:inline-size]"
-      style={{ width, aspectRatio: `${ratio}` }}
+      data-background={frame ? background : undefined}
+      className="relative mx-auto shrink-0 overflow-hidden rounded-sm shadow-lift [container-type:inline-size]"
+      style={{
+        width,
+        aspectRatio: `${ratio}`,
+        backgroundColor: frame ? FRAME_BACKGROUNDS[background].color : "#FFFFFF",
+      }}
     >
+      {backgroundImage && (
+        // A short-lived signed link: nothing for an image optimizer to do.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={backgroundImage}
+          alt=""
+          data-testid="print-background"
+          className="pointer-events-none absolute inset-0 size-full object-cover"
+        />
+      )}
       <div
         className="absolute overflow-hidden bg-divider"
         style={{

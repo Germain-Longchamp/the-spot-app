@@ -160,11 +160,66 @@ export const PHOTO_LOGO = {
   insetMm: 3,
 } as const;
 
+/**
+ * The paper under the photo (SCRUM-85, Germain 2026-12-11), chosen by the
+ * admin for the whole event: white, cream, or an image of 1200 x 1800 px
+ * (10 x 15 at 300 dpi) sent by the admin, under the photo, borders and band
+ * included. The list is checked by the database too (events.frame_background).
+ */
+export const FRAME_BACKGROUNDS = {
+  white: { label: "Blanc", color: "#FFFFFF" },
+  cream: { label: "Crème", color: "#F6EEE3" },
+  // Under the image, if it cannot be read: white, never a blocked print.
+  image: { label: "Image", color: "#FFFFFF" },
+} as const;
+
+export type FrameBackground = keyof typeof FRAME_BACKGROUNDS;
+
+export const FRAME_BACKGROUND_IDS = Object.keys(FRAME_BACKGROUNDS) as FrameBackground[];
+
+/** The background image, in pixels: the whole 10 x 15 page at 300 dpi. */
+export const BACKGROUND_IMAGE_PX = { width: 1200, height: 1800 } as const;
+
+/**
+ * The colour of the band's texts (SCRUM-85), for the whole event. Raspberry
+ * is the look of the prints before: a raspberry title and a grey subtitle;
+ * the others colour both lines. Checked by the database too
+ * (events.frame_text_color).
+ */
+export const FRAME_TEXT_COLORS = {
+  raspberry: { label: "Framboise", line1: "#AD354E", line2: "#5A474B" },
+  ink: { label: "Encre", line1: "#2B1B20", line2: "#2B1B20" },
+  navy: { label: "Bleu nuit", line1: "#1F4E5F", line2: "#1F4E5F" },
+  white: { label: "Blanc", line1: "#FFFFFF", line2: "#FFFFFF" },
+} as const;
+
+export type FrameTextColor = keyof typeof FRAME_TEXT_COLORS;
+
+export const FRAME_TEXT_COLOR_IDS = Object.keys(FRAME_TEXT_COLORS) as FrameTextColor[];
+
+/** Missing or unknown: white paper, as before SCRUM-85. */
+export function frameBackgroundOf(value: unknown): FrameBackground {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(FRAME_BACKGROUNDS, value)
+    ? (value as FrameBackground)
+    : "white";
+}
+
+/** Missing or unknown: raspberry and grey, as before SCRUM-85. */
+export function frameTextColorOf(value: unknown): FrameTextColor {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(FRAME_TEXT_COLORS, value)
+    ? (value as FrameTextColor)
+    : "raspberry";
+}
+
 export interface FrameText {
   line1: string;
   line2?: string | null;
   /** Line 1's font (SCRUM-72); none or unknown: Inter. */
   font?: FrameFont | null;
+  /** The paper under the photo (SCRUM-85); none: white. */
+  background?: FrameBackground | null;
+  /** The colour of both lines (SCRUM-85); none: raspberry and grey. */
+  textColor?: FrameTextColor | null;
 }
 
 /**
@@ -195,12 +250,18 @@ export function frameFontOf(value: unknown): FrameFont {
     : "inter";
 }
 
-/** Line 1's style in the given font: Inter's, at the font's scale. */
-export function titleStyle(font?: string | null): BandLineStyle {
+/** Line 2's style in the given colour (SCRUM-85). */
+export function subtitleStyle(color?: string | null): BandLineStyle {
+  return { ...BAND.line2, color: FRAME_TEXT_COLORS[frameTextColorOf(color)].line2 };
+}
+
+/** Line 1's style in the given font (Inter's, at the font's scale) and colour. */
+export function titleStyle(font?: string | null, color?: string | null): BandLineStyle {
   const id = frameFontOf(font);
   const { weight, sizeScale } = FRAME_FONTS[id];
   return {
     ...BAND.line1,
+    color: FRAME_TEXT_COLORS[frameTextColorOf(color)].line1,
     sizeMm: BAND.line1.sizeMm * sizeScale,
     minSizeMm: BAND.line1.minSizeMm * sizeScale,
     bold: weight >= 700,

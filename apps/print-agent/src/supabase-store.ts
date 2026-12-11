@@ -1,4 +1,10 @@
-import { frameFontOf, type CropZone, type FrameText } from "./layout";
+import {
+  frameBackgroundOf,
+  frameFontOf,
+  frameTextColorOf,
+  type CropZone,
+  type FrameText,
+} from "./layout";
 import type { PrinterState } from "./printer";
 import {
   ClaimedJob,
@@ -66,9 +72,23 @@ function toCrop(value: unknown): CropZone | null {
 /** The band's texts as the server sends them; null without a first line. */
 function toFrame(value: unknown): FrameText | null {
   if (!value || typeof value !== "object") return null;
-  const { line1, line2, font } = value as Record<string, unknown>;
+  const { line1, line2, font, background, text_color } = value as Record<string, unknown>;
   if (typeof line1 !== "string" || !line1.trim()) return null;
-  return { line1, line2: typeof line2 === "string" ? line2 : null, font: frameFontOf(font) };
+  return {
+    line1,
+    line2: typeof line2 === "string" ? line2 : null,
+    font: frameFontOf(font),
+    // Absent from servers before SCRUM-85: white paper, raspberry and grey.
+    background: frameBackgroundOf(background),
+    textColor: frameTextColorOf(text_color),
+  };
+}
+
+/** The background image's path, only when the frame asks for an image. */
+function toBackgroundPath(frame: FrameText | null, value: unknown): string | null {
+  if (frame?.background !== "image" || !value || typeof value !== "object") return null;
+  const path = (value as Record<string, unknown>).background_path;
+  return typeof path === "string" && path ? path : null;
 }
 
 export class SupabaseJobStore implements JobStore {
@@ -85,12 +105,14 @@ export class SupabaseJobStore implements JobStore {
     });
     if (error) throw new Error(error.message);
     if (data?.result !== "claimed") return null;
+    const frame = toFrame(data.frame);
     return {
       jobId: data.job_id as string,
       attempt: data.attempt as number,
       storagePath: data.storage_path as string,
       crop: toCrop(data.crop),
-      frame: toFrame(data.frame),
+      frame,
+      backgroundPath: toBackgroundPath(frame, data.frame),
     };
   }
 

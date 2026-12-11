@@ -124,6 +124,14 @@ L'agent exige Node 22 : il plante au démarrage sous Node 20. Il interroge Supab
 
 Aucun statut brut n'est jamais affiché. En v2, le texte de position deviendra « N photos avant la vôtre ».
 
+## Fond et couleur du texte (SCRUM-85)
+
+Réglés par événement dans `/admin`, onglet **Tirage** : fond **Blanc** (par défaut), **Crème** (#F6EEE3) ou **Image** ; texte **Framboise** (par défaut, le rendu d'avant : titre framboise, sous-titre gris), **Encre** (#2B1B20), **Bleu nuit** (#1F4E5F) ou **Blanc**. Une photo garde le fond et la couleur du moment de son envoi (comme son texte, SCRUM-79) : un changement ne vaut que pour les suivantes.
+
+**Gabarit de l'image** : 1200 × 1800 px (10 × 15 cm à 300 ppp), portrait, JPG ou PNG, 10 Mo au plus. L'image couvre toute la page ; la photo (bords Polaroid compris) est posée par-dessus, la bande du texte en bas : le décor va dans les bords et le bas, le centre est caché. Une image d'un autre format est recadrée au centre, jamais déformée. Le navigateur de l'admin la ramène à 1200 × 1800 avant l'envoi ; le serveur la vérifie et la refait (sharp) avant de la ranger dans `photos/<événement>/frame-background/<uuid>.jpg` (un nouveau nom à chaque envoi : les photos déjà envoyées gardent la leur).
+
+Droits : seul le serveur (clé de service, après la session admin) écrit l'image ; les invités de l'événement peuvent la lire (aperçu « Votre photo »), personne d'autre. L'agent la télécharge avec le job (`claim_print_job` renvoie `background`, `background_path`, `text_color`) et la garde en mémoire tant que le chemin ne change pas. Image illisible ou absente : fond blanc, l'impression n'est jamais bloquée. Un agent plus ancien ignore ces champs et imprime sur fond blanc.
+
 ## Imprimante réelle (SCRUM-26)
 
 Testée le 2026-12-07 sur le Mac de Germain (macOS 14.8) : **DNP DS620** en **USB direct**, pilote DNP **5.2.7** (macOS 11 à 15, dnpphoto.eu). Nom CUPS : `Dai_Nippon_Printing_DP_DS620`.

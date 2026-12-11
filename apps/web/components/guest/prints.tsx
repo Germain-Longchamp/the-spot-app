@@ -91,6 +91,7 @@ function PrintCard({
             maxWidth={THUMB_WIDTH}
             frame={item.print!.frame}
             crop={item.crop}
+            backgroundSrc={item.backgroundUrl}
             onOpen={item.thumbUrl ? onZoom : undefined}
             openLabel="Voir ce tirage en grand"
           />
@@ -253,6 +254,7 @@ export function Prints({
           }
           frame={zoomedItem.print!.frame}
           crop={zoomedItem.crop}
+          backgroundSrc={zoomedItem.backgroundUrl}
           onClose={() => setZoomed(null)}
         />
       )}

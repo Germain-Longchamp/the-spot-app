@@ -34,7 +34,13 @@ export const TEST_EVENT = {
 
 interface GuestBackend {
   entry?: string;
-  event?: Partial<typeof TEST_EVENT> & { frame_title?: string; frame_font?: string };
+  event?: Partial<typeof TEST_EVENT> & {
+    frame_title?: string;
+    frame_font?: string;
+    frame_background?: string;
+    frame_background_path?: string | null;
+    frame_text_color?: string;
+  };
   failEntry?: boolean;
   /** Show the first-opening intro (SCRUM-82); other tests start past it. */
   intro?: boolean;

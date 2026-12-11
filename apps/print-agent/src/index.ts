@@ -5,7 +5,7 @@ import { CupsPrinter } from "./cups-printer";
 import { Printer, SimulatedPrinter } from "./printer";
 import { SupabaseJobStore, SupabaseLike } from "./supabase-store";
 import { AgentLogger, createLogger, ErrorSink, Logger } from "./logger";
-import { runAgent, runHeartbeat, WorkerDeps } from "./worker";
+import { ClaimedJob, runAgent, runHeartbeat, WorkerDeps } from "./worker";
 
 // Until the configuration is read, lines go to the console only.
 let log: Logger = {
@@ -74,22 +74,42 @@ async function main() {
       : "imprimante simulée (PRINTER_NAME absent)"
   );
 
+  // The generated client types are wider than the few calls we make.
+  const store = new SupabaseJobStore(client as unknown as SupabaseLike, {
+    eventId: config.eventId,
+    agentId: config.agentId,
+    bucket: config.bucket,
+    downloadTimeoutMs: 10_000,
+  });
+
+  // The event's background image (SCRUM-85): read once per file (a new image
+  // has a new path), and never a reason to hold a print: white paper instead.
+  let background: { path: string; image: Buffer } | null = null;
+  async function backgroundOf(job: ClaimedJob): Promise<Buffer | null> {
+    if (!job.backgroundPath) return null;
+    if (background?.path === job.backgroundPath) return background.image;
+    try {
+      background = { path: job.backgroundPath, image: await store.downloadImage(job.backgroundPath) };
+      return background.image;
+    } catch (error) {
+      agentLog.error(
+        `image de fond illisible, tirage sur fond blanc (${error instanceof Error ? error.message : "erreur"})`
+      );
+      return null;
+    }
+  }
+
   const deps: WorkerDeps = {
-      // The generated client types are wider than the few calls we make.
-      store: new SupabaseJobStore(client as unknown as SupabaseLike, {
-        eventId: config.eventId,
-        agentId: config.agentId,
-        bucket: config.bucket,
-        downloadTimeoutMs: 10_000,
-      }),
+      store,
       printer,
       log: agentLog,
       sleep,
       printOptions: { copies: 1 },
-      compose: (image, job) =>
+      compose: async (image, job) =>
         composePage(image, {
           crop: job.crop ?? null,
           frame: job.frame ?? null,
+          backgroundImage: await backgroundOf(job),
           landscape: config.pageLandscape,
         }),
       activeJob: { current: null },

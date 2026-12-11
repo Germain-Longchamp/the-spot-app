@@ -4,13 +4,14 @@ import {
   purgeEventAction,
   resetOperatorLinkAction,
   setFrameFontAction,
+  setFrameStyleAction,
   setFrameTitleAction,
 } from "@/app/admin/actions";
 import { EventNotFound } from "@/components/admin/event-not-found";
 import { EventSheet } from "@/components/admin/event-sheet";
 import { DEFAULT_TAB, isEventTab } from "@/components/admin/nav";
 import { adminSession } from "@/lib/admin/access";
-import { AdminEvent, eventOverview, getEvent } from "@/lib/admin/events";
+import { AdminEvent, eventOverview, frameBackgroundUrl, getEvent } from "@/lib/admin/events";
 import type { EventOverview } from "@/lib/admin/overview";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -22,6 +23,7 @@ const actions = {
   onReset: resetOperatorLinkAction,
   onFrameTitle: setFrameTitleAction,
   onFrameFont: setFrameFontAction,
+  onFrameStyle: setFrameStyleAction,
   onExport: exportPhotosAction,
   onPurge: purgeEventAction,
 };
@@ -38,6 +40,9 @@ export default async function EventTabPage({ params }: { params: { id: string; o
     return <EventNotFound base="/admin" failed />;
   }
   if (!event) return <EventNotFound base="/admin" />;
+  if (params.onglet === "tirage") {
+    event = { ...event, frameBackgroundUrl: await frameBackgroundUrl(client, event.frameStyle.backgroundPath) };
+  }
 
   let overview: EventOverview | "error" | null = null;
   if (params.onglet === "vue-d-ensemble") {

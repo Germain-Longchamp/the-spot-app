@@ -12,6 +12,7 @@ import {
   FrameText,
   pageLayoutPx,
   PHOTO_LOGO,
+  subtitleStyle,
   titleStyle,
 } from "./layout";
 
@@ -100,8 +101,8 @@ interface Laid {
 export function layBand(frame: FrameText): Laid[] {
   const maxWidth = bandTextWidthMm();
   return [
-    { raw: frame.line1, style: titleStyle(frame.font) },
-    { raw: frame.line2, style: BAND.line2 },
+    { raw: frame.line1, style: titleStyle(frame.font, frame.textColor) },
+    { raw: frame.line2, style: subtitleStyle(frame.textColor) },
   ]
     .map(({ raw, style }) => {
       const text = cleanLine(raw, style);
