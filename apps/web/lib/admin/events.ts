@@ -18,6 +18,7 @@ import {
   type FrameTextColor,
 } from "@/lib/print/layout";
 import { hashOperatorToken } from "@/lib/operator/access";
+import { AMBIANCE_IDS, ambianceOf, type AmbianceId } from "@/lib/print/ambiances";
 import { PAGE_SIZE, type EventState, type ListQuery } from "@/lib/admin/list-query";
 import type { EventOverview } from "@/lib/admin/overview";
 
@@ -57,6 +58,10 @@ export interface AdminEvent {
   photoFilters: boolean;
   /** The guests may not change the title, only the second line (SCRUM-87). */
   frameTitleLocked: boolean;
+  /** The default ambiance of the prints; null: the event's own style (SCRUM-88, 90). */
+  frameAmbiance: AmbianceId | null;
+  /** The ambiances the guests may choose besides the default one (SCRUM-90). */
+  offeredAmbiances: AmbianceId[];
   /** A short-lived link to the background image, for the preview; set by the page. */
   frameBackgroundUrl?: string | null;
   /** A purge was started but did not finish: it must be started again (SCRUM-35). */
@@ -85,12 +90,14 @@ interface EventRow {
   frame_text_color: string | null;
   photo_filters: boolean | null;
   frame_title_locked: boolean | null;
+  frame_ambiance: string | null;
+  offered_ambiances: string[] | null;
   purge_started_at: string | null;
   purged_at: string | null;
 }
 
 const COLUMNS =
-  "id, name, event_date, status, access_token, short_code, created_at, frame_title, frame_font, frame_background, frame_background_path, frame_text_color, photo_filters, frame_title_locked, purge_started_at, purged_at";
+  "id, name, event_date, status, access_token, short_code, created_at, frame_title, frame_font, frame_background, frame_background_path, frame_text_color, photo_filters, frame_title_locked, frame_ambiance, offered_ambiances, purge_started_at, purged_at";
 
 function toAdminEvent(row: EventRow): AdminEvent {
   return {
@@ -110,6 +117,8 @@ function toAdminEvent(row: EventRow): AdminEvent {
     },
     photoFilters: row.photo_filters !== false,
     frameTitleLocked: row.frame_title_locked === true,
+    frameAmbiance: ambianceOf(row.frame_ambiance),
+    offeredAmbiances: ambianceList(row.offered_ambiances),
     purging: row.purge_started_at !== null && row.purged_at === null,
     purgedAt: row.purged_at,
   };
@@ -255,6 +264,54 @@ export async function setPhotoFilters(
   });
   if (error || data?.result !== "applied") return { kind: "error" };
   return { kind: "applied", photoFilters: data.photo_filters === true };
+}
+
+/** Known ambiances only, in the library's order, without repeats. */
+export function ambianceList(value: unknown): AmbianceId[] {
+  if (!Array.isArray(value)) return [];
+  return AMBIANCE_IDS.filter((id) => value.includes(id));
+}
+
+export type FrameAmbianceResult = { kind: "applied"; frameAmbiance: AmbianceId } | { kind: "error" };
+
+/** The default ambiance of the event's prints (SCRUM-90). Traced. */
+export async function setFrameAmbiance(
+  client: SupabaseClient,
+  adminUserId: string,
+  eventId: string,
+  ambiance: string,
+): Promise<FrameAmbianceResult> {
+  const id = ambianceOf(ambiance);
+  if (!UUID.test(eventId) || !id) return { kind: "error" };
+  const { data, error } = await client.rpc("admin_set_frame_ambiance", {
+    p_admin_user_id: adminUserId,
+    p_event_id: eventId,
+    p_ambiance: id,
+  });
+  const applied = ambianceOf(data?.frame_ambiance);
+  if (error || data?.result !== "applied" || !applied) return { kind: "error" };
+  return { kind: "applied", frameAmbiance: applied };
+}
+
+export type OfferedAmbiancesResult = { kind: "applied"; offeredAmbiances: AmbianceId[] } | { kind: "error" };
+
+/** The ambiances offered to the event's guests (SCRUM-90). Traced. */
+export async function setOfferedAmbiances(
+  client: SupabaseClient,
+  adminUserId: string,
+  eventId: string,
+  ambiances: string[],
+): Promise<OfferedAmbiancesResult> {
+  if (!UUID.test(eventId) || !Array.isArray(ambiances) || ambiances.some((a) => !ambianceOf(a))) {
+    return { kind: "error" };
+  }
+  const { data, error } = await client.rpc("admin_set_offered_ambiances", {
+    p_admin_user_id: adminUserId,
+    p_event_id: eventId,
+    p_ambiances: ambiances,
+  });
+  if (error || data?.result !== "applied") return { kind: "error" };
+  return { kind: "applied", offeredAmbiances: ambianceList(data.offered_ambiances) };
 }
 
 export type FrameTitleLockResult = { kind: "applied"; frameTitleLocked: boolean } | { kind: "error" };

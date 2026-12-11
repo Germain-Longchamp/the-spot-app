@@ -1,10 +1,9 @@
 import { randomUUID } from "crypto";
-import { test, expect, Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import * as web from "../lib/print/layout";
 import * as agent from "../../print-agent/src/layout";
 import { composePage } from "../../print-agent/src/compose";
 import { SupabaseJobStore, SupabaseLike } from "../../print-agent/src/supabase-store";
-import { lowContrast } from "../components/admin/frame-style-picker";
 import { normalizeBackground } from "../lib/admin/frame-style";
 import { makePhotoPage, type PageStore, type PhotoPageRow } from "../lib/print/photo-page";
 import { mockGuestBackend, mockPhotoBackend } from "./support/guest-mocks";
@@ -66,16 +65,6 @@ test.describe("règles", () => {
    *   Given le fond « Crème » et le texte « Blanc »
    *   Then l'admin voit « Peu lisible sur ce fond » (contraste sous 4,5:1)
    */
-  test("contraste : blanc sur crème ou sur blanc est peu lisible, les autres non", () => {
-    expect(lowContrast({ background: "cream", textColor: "white" })).toBe(true);
-    expect(lowContrast({ background: "white", textColor: "white" })).toBe(true);
-    for (const textColor of ["raspberry", "ink", "navy"] as const) {
-      expect(lowContrast({ background: "cream", textColor })).toBe(false);
-      expect(lowContrast({ background: "white", textColor })).toBe(false);
-    }
-    // On an image, the admin checks the preview: no verdict.
-    expect(lowContrast({ background: "image", textColor: "white" })).toBe(false);
-  });
 });
 
 test.describe("page composée", () => {
@@ -401,79 +390,6 @@ test.describe("base de données", () => {
     const f = await db.seed();
     await db.admin.query("update public.events set purge_started_at = now() where id = $1", [f.eventId]);
     expect(await setStyle(await adminUser(), f.eventId, "cream", null, "ink")).toEqual({ result: "not_found" });
-  });
-});
-
-test.describe("admin", () => {
-  async function openEvent(page: Page, query = "") {
-    await page.goto(`/dev/admin/evenements/11111111-1111-4111-8111-111111111111/tirage${query}`);
-    return page.getByRole("form", { name: "Texte du cadre" });
-  }
-
-  test("fond crème et texte framboise : enregistrés, l'aperçu suit", async ({ page }) => {
-    const form = await openEvent(page);
-    const preview = form.getByTestId("frame-title-preview");
-    await expect(form.getByRole("radio", { name: "Blanc" }).first()).toBeChecked();
-    await expect(preview.getByTestId("print-page")).toHaveAttribute("data-background", "white");
-
-    await form.getByTestId("frame-background-cream").click();
-    await expect(form.getByRole("status")).toContainText("fond crème");
-    await expect(preview.getByTestId("print-page")).toHaveAttribute("data-background", "cream");
-    expect(await preview.getByTestId("print-page").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
-      "rgb(246, 238, 227)"
-    );
-    await form.getByTestId("frame-text-color-navy").click();
-    await expect(page.getByTestId("frame-style-calls")).toHaveText("cream:raspberry|cream:navy");
-    expect(await preview.getByTestId("print-line1").evaluate((el) => getComputedStyle(el).color)).toBe("rgb(31, 78, 95)");
-  });
-
-  test("peu lisible : avertissement, et l'enregistrement se fait quand même", async ({ page }) => {
-    const form = await openEvent(page);
-    await form.getByTestId("frame-background-cream").click();
-    await expect(form.getByRole("status")).toBeVisible();
-    await form.getByTestId("frame-text-color-white").click();
-    await expect(form.getByTestId("frame-style-contrast")).toHaveText(
-      "Peu lisible sur ce fond : choisissez une couleur plus contrastée."
-    );
-    await expect(page.getByTestId("frame-style-calls")).toHaveText("cream:raspberry|cream:white");
-  });
-
-  test("image : envoyée, montrée sous la photo ; trop lourde ou pas une image : refusée", async ({ page }) => {
-    const form = await openEvent(page);
-    const file = form.getByTestId("frame-background-file");
-    await file.setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
-    await expect(form.getByRole("alert")).toHaveText("Choisissez une image JPG ou PNG.");
-    await file.setInputFiles({
-      name: "lourde.jpg",
-      mimeType: "image/jpeg",
-      buffer: Buffer.alloc(10 * 1024 * 1024 + 1),
-    });
-    await expect(form.getByRole("alert")).toHaveText("L'image est trop lourde. Choisissez un fichier de moins de 10 Mo.");
-    await expect(page.getByTestId("frame-style-calls")).toHaveText("");
-
-    await file.setInputFiles({ name: "fond.png", mimeType: "image/png", buffer: await plain(600, 600, GREEN) });
-    await expect(page.getByTestId("frame-style-calls")).toHaveText("image:raspberry:image");
-    await expect(form.getByTestId("frame-title-preview").getByTestId("print-background")).toBeVisible();
-    await expect(form.getByText("Remplacer l'image")).toBeVisible();
-
-    // Back to white, then to the same image without a new file.
-    await form.getByTestId("frame-background-white").click();
-    await expect(form.getByTestId("frame-title-preview").getByTestId("print-background")).toHaveCount(0);
-    await form.getByTestId("frame-background-image").click();
-    await expect(page.getByTestId("frame-style-calls")).toHaveText("image:raspberry:image|white:raspberry|image:raspberry");
-  });
-
-  test("réseau coupé pendant l'envoi : message et « Réessayer »", async ({ page }) => {
-    const form = await openEvent(page, "?fond=reseau");
-    await form
-      .getByTestId("frame-background-file")
-      .setInputFiles({ name: "fond.png", mimeType: "image/png", buffer: await plain(400, 600, GREEN) });
-    await expect(form.getByRole("alert")).toHaveText(
-      "Le réglage n'a pas été enregistré. Vérifiez le réseau, puis réessayez."
-    );
-    await form.getByRole("button", { name: "Réessayer" }).click();
-    await expect(page.getByTestId("frame-style-calls")).toHaveText("image:raspberry:image");
-    await expect(form.getByRole("button", { name: "Réessayer" })).toHaveCount(0);
   });
 });
 

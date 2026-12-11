@@ -48,3 +48,20 @@ export function ambianceStoragePath(id: AmbianceId): string | null {
 export function ambiancePreviewSrc(id: AmbianceId): string | null {
   return AMBIANCES[id].image ? `/ambiances/${id}-apercu.jpg` : null;
 }
+
+/** How an ambiance looks on a preview; « Personnalisée » takes the event's image and colour. */
+export function ambianceLook(
+  id: AmbianceId,
+  custom: { textColor: FrameTextColor; imageUrl: string | null }
+): { background: FrameBackground; textColor: FrameTextColor; font: FrameFont; backgroundSrc: string | null } {
+  const ambiance = AMBIANCES[id];
+  if (id === "personnalisee") {
+    return { background: "image", textColor: custom.textColor, font: ambiance.font, backgroundSrc: custom.imageUrl };
+  }
+  return {
+    background: ambiance.background,
+    textColor: ambiance.textColor ?? "raspberry",
+    font: ambiance.font,
+    backgroundSrc: ambiancePreviewSrc(id),
+  };
+}

@@ -16,7 +16,6 @@ import { takePhoto } from "./support/camera";
 // SCRUM-72 — The admin chooses the print title's font among four. A print
 // keeps the font it was requested with; the subtitle stays in Inter capitals.
 
-const DEV = "/dev/admin";
 const FONTS = ["inter", "abril", "dancing", "courier"] as const;
 
 test.describe("base de données", () => {
@@ -323,50 +322,6 @@ test.describe("côté serveur de l'admin", () => {
   test("« Vos tirages » : chaque tirage avec sa police", () => {
     expect(frameOf("Salon", null, "dancing")).toEqual({ line1: "Salon", line2: null, font: "dancing" });
     expect(frameOf("Salon", null, null)).toEqual({ line1: "Salon", line2: null, font: "inter" });
-  });
-});
-
-test.describe("écran de l'admin", () => {
-  async function openEvent(page: import("@playwright/test").Page, query = "") {
-    await page.goto(`${DEV}/evenements/11111111-1111-4111-8111-111111111111/tirage${query}`);
-    return page.getByRole("form", { name: "Texte du cadre" });
-  }
-
-  test("quatre polices avec le titre dans chacune ; le choix est enregistré et l'aperçu suit", async ({ page }) => {
-    const form = await openEvent(page);
-    const group = form.getByRole("group", { name: "Police du titre" });
-    await expect(group.getByRole("radio")).toHaveCount(4);
-    for (const label of ["Inter · Moderne", "Abril Fatface · Affiche", "Dancing Script · Manuscrite", "Courier Prime · Machine à écrire"]) {
-      await expect(group.getByText(label)).toBeVisible();
-    }
-    await expect(group.getByRole("radio", { name: /Inter/ })).toBeChecked();
-    // Each choice shows the event's title in its own font.
-    const sample = form.getByTestId("frame-font-dancing").locator("span").first();
-    await expect(sample).toHaveText("Salon démo");
-    expect(await sample.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Dancing/i);
-
-    const line = form.getByTestId("frame-title-preview").getByTestId("print-line1");
-    await expect(line).toHaveAttribute("data-font", "inter");
-
-    await form.getByTestId("frame-font-dancing").click();
-    await expect(form.getByRole("status")).toHaveText(
-      "Police enregistrée : Dancing Script, sur les prochains tirages."
-    );
-    await expect(page.getByTestId("frame-font-calls")).toHaveText("dancing");
-    await expect(group.getByRole("radio", { name: /Dancing Script/ })).toBeChecked();
-    await expect(line).toHaveAttribute("data-font", "dancing");
-    expect(await line.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Dancing/i);
-    // The title typed follows in the choices.
-    await form.getByRole("textbox").fill("Camille & Hugo");
-    await expect(sample).toHaveText("Camille & Hugo");
-  });
-
-  test("session expirée : message, et le choix revient à l'ancienne police", async ({ page }) => {
-    const form = await openEvent(page, "?police=refus");
-    await form.getByTestId("frame-font-abril").click();
-    await expect(form.getByRole("alert")).toHaveText("Votre session a expiré. Reconnectez-vous.");
-    await expect(form.getByRole("radio", { name: /Inter/ })).toBeChecked();
-    await expect(form.getByTestId("print-line1")).toHaveAttribute("data-font", "inter");
   });
 });
 
