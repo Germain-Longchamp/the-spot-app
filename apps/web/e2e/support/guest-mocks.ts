@@ -36,11 +36,24 @@ interface GuestBackend {
   entry?: string;
   event?: Partial<typeof TEST_EVENT> & { frame_title?: string; frame_font?: string };
   failEntry?: boolean;
+  /** Show the first-opening intro (SCRUM-82); other tests start past it. */
+  intro?: boolean;
 }
 
 /** Fakes Supabase for a guest. Returns the anonymous sign-ins it received. */
 export async function mockGuestBackend(page: Page, backend: GuestBackend = {}) {
   const calls = { signups: 0, joins: 0 };
+
+  if (!backend.intro) {
+    const eventId = backend.event?.id ?? TEST_EVENT.id;
+    await page.addInitScript((id) => {
+      try {
+        window.localStorage.setItem(`the-spot:intro-seen:${id}`, "1");
+      } catch {
+        // No storage on this page (about:blank): nothing to mark.
+      }
+    }, eventId);
+  }
 
   await page.route("**/rest/v1/rpc/get_event_entry", (route) =>
     backend.failEntry
