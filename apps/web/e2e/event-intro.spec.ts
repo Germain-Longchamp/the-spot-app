@@ -112,7 +112,7 @@ test("arrivée sur « Vos tirages » par un lien : pas d'intro", async ({ page }
   await mockGuestBackend(page, { intro: true });
   await page.goto(`${URL}#tirages`);
 
-  await expect(page.getByRole("heading", { name: "Vos tirages" }).or(home(page))).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Vos tirages" })).toBeVisible();
   await expect(intro(page)).toHaveCount(0);
 });
 
