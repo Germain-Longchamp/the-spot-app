@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { DENIED, FAILED } from "@/components/admin/create-event-form";
 import { FrameFontPicker, type FrameFontOutcome } from "@/components/admin/frame-font-picker";
 import { FrameStylePicker, type FrameStyleOutcome } from "@/components/admin/frame-style-picker";
+import { FrameTitleLockToggle, type FrameTitleLockOutcome } from "@/components/admin/frame-title-lock-toggle";
 import { PhotoFiltersToggle, type PhotoFiltersOutcome } from "@/components/admin/photo-filters-toggle";
 import { PrintPreview } from "@/components/guest/print-preview";
 import { Button } from "@/components/ui/button";
@@ -30,12 +31,14 @@ export function FrameTitleForm({
   onSaveFont,
   onSaveStyle,
   onSavePhotoFilters,
+  onSaveTitleLock,
 }: {
   event: AdminEvent;
   onSave: (title: string) => Promise<FrameTitleOutcome>;
   onSaveFont: (font: string) => Promise<FrameFontOutcome>;
   onSaveStyle: (form: FormData) => Promise<FrameStyleOutcome>;
   onSavePhotoFilters: (enabled: boolean) => Promise<PhotoFiltersOutcome>;
+  onSaveTitleLock: (locked: boolean) => Promise<FrameTitleLockOutcome>;
 }) {
   const [title, setTitle] = useState(event.frameTitle ?? "");
   const [font, setFont] = useState<FrameFont>(event.frameFont);
@@ -109,6 +112,7 @@ export function FrameTitleForm({
             {message.text}
           </p>
         )}
+        <FrameTitleLockToggle locked={event.frameTitleLocked} onSave={onSaveTitleLock} />
         <FrameFontPicker
           title={title.trim() || event.name}
           value={font}

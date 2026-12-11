@@ -55,6 +55,8 @@ export interface AdminEvent {
   frameStyle: FrameStyle;
   /** The guests may choose a filter for their photo (SCRUM-86). */
   photoFilters: boolean;
+  /** The guests may not change the title, only the second line (SCRUM-87). */
+  frameTitleLocked: boolean;
   /** A short-lived link to the background image, for the preview; set by the page. */
   frameBackgroundUrl?: string | null;
   /** A purge was started but did not finish: it must be started again (SCRUM-35). */
@@ -82,12 +84,13 @@ interface EventRow {
   frame_background_path: string | null;
   frame_text_color: string | null;
   photo_filters: boolean | null;
+  frame_title_locked: boolean | null;
   purge_started_at: string | null;
   purged_at: string | null;
 }
 
 const COLUMNS =
-  "id, name, event_date, status, access_token, short_code, created_at, frame_title, frame_font, frame_background, frame_background_path, frame_text_color, photo_filters, purge_started_at, purged_at";
+  "id, name, event_date, status, access_token, short_code, created_at, frame_title, frame_font, frame_background, frame_background_path, frame_text_color, photo_filters, frame_title_locked, purge_started_at, purged_at";
 
 function toAdminEvent(row: EventRow): AdminEvent {
   return {
@@ -106,6 +109,7 @@ function toAdminEvent(row: EventRow): AdminEvent {
       textColor: frameTextColorOf(row.frame_text_color),
     },
     photoFilters: row.photo_filters !== false,
+    frameTitleLocked: row.frame_title_locked === true,
     purging: row.purge_started_at !== null && row.purged_at === null,
     purgedAt: row.purged_at,
   };
@@ -251,6 +255,25 @@ export async function setPhotoFilters(
   });
   if (error || data?.result !== "applied") return { kind: "error" };
   return { kind: "applied", photoFilters: data.photo_filters === true };
+}
+
+export type FrameTitleLockResult = { kind: "applied"; frameTitleLocked: boolean } | { kind: "error" };
+
+/** Locks the title for the event's guests, or not (SCRUM-87). Traced. */
+export async function setFrameTitleLock(
+  client: SupabaseClient,
+  adminUserId: string,
+  eventId: string,
+  locked: boolean,
+): Promise<FrameTitleLockResult> {
+  if (!UUID.test(eventId) || typeof locked !== "boolean") return { kind: "error" };
+  const { data, error } = await client.rpc("admin_set_frame_title_lock", {
+    p_admin_user_id: adminUserId,
+    p_event_id: eventId,
+    p_locked: locked,
+  });
+  if (error || data?.result !== "applied") return { kind: "error" };
+  return { kind: "applied", frameTitleLocked: data.frame_title_locked === true };
 }
 
 /** The paper and the texts' colour of an event's prints (SCRUM-85). */

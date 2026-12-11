@@ -9,7 +9,7 @@ import { PrintZoom } from "@/components/guest/print-zoom";
 import { PrinterStatus } from "@/components/printer-status";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
-import { BookmarkIcon, CameraIcon, GalleryIcon, PrinterIcon } from "@/components/ui/icons";
+import { BookmarkIcon, CameraIcon, GalleryIcon, LockIcon, PrinterIcon } from "@/components/ui/icons";
 import { sendPhoto } from "@/lib/guest/send-photo";
 import { PhotoFilters } from "@/components/guest/photo-filters";
 import { filterPhoto, type PhotoFilter } from "@/lib/guest/photo-filters";
@@ -56,6 +56,8 @@ interface Props {
   frameTextColor?: FrameTextColor;
   /** The row of filters (SCRUM-86); off when the admin turned them off. */
   photoFilters?: boolean;
+  /** The title is the organiser's: the guest writes only line 2 (SCRUM-87). */
+  frameTitleLocked?: boolean;
   /** Link to the gallery, where the guest finds all their photos (SCRUM-63). */
   galleryHref?: string;
   /** Back to the event home. */
@@ -80,6 +82,7 @@ export function PhotoPreview({
   frameBackgroundPath,
   frameTextColor,
   photoFilters = true,
+  frameTitleLocked = false,
   galleryHref,
   onDone,
   onAnother,
@@ -111,7 +114,9 @@ export function PhotoPreview({
   const [zoomed, setZoomed] = useState(false);
   // The guest's texts for the band (SCRUM-61): line 1 starts with the event's
   // frame text; emptied, the print takes it back.
-  const [line1, setLine1] = useState(frameTitle);
+  // Locked (SCRUM-87): always the organiser's title; the server keeps it too.
+  const [ownLine1, setLine1] = useState(frameTitle);
+  const line1 = frameTitleLocked ? frameTitle : ownLine1;
   const [line2, setLine2] = useState("");
   const [editing, setEditing] = useState(false);
   const frame = useMemo<FrameText>(
@@ -350,6 +355,7 @@ export function PhotoPreview({
             line1={line1}
             line2={line2}
             placeholder={frameTitle}
+            titleLocked={frameTitleLocked}
             onLine1={setLine1}
             onLine2={setLine2}
             onDone={() => setEditing(false)}
@@ -595,6 +601,7 @@ function FrameTextEditor({
   line1,
   line2,
   placeholder,
+  titleLocked,
   onLine1,
   onLine2,
   onDone,
@@ -602,6 +609,7 @@ function FrameTextEditor({
   line1: string;
   line2: string;
   placeholder: string;
+  titleLocked: boolean;
   onLine1: (value: string) => void;
   onLine2: (value: string) => void;
   onDone: () => void;
@@ -641,8 +649,20 @@ function FrameTextEditor({
       <p className="text-sm text-muted">
         Il vous aidera aussi à reconnaître votre tirage à l&apos;imprimante.
       </p>
-      {field("Votre petit mot", line1, onLine1, placeholder, true)}
-      {field("Deuxième ligne (facultative)", line2, onLine2, "Par exemple une date")}
+      {titleLocked ? (
+        // The organiser's title, shown but not editable (Germain, 2026-12-11).
+        <div className="flex flex-col gap-1 text-sm font-semibold" data-testid="frame-title-locked">
+          Titre
+          <span className="flex min-h-11 items-center gap-2 rounded-xl border-[1.5px] border-border bg-divider/60 px-3 text-base font-normal text-muted">
+            <LockIcon size={18} className="shrink-0" />
+            <span className="min-w-0 flex-1 truncate">{line1}</span>
+          </span>
+          <span className="text-xs font-normal text-muted">Choisi par l&apos;organisateur</span>
+        </div>
+      ) : (
+        field("Votre petit mot", line1, onLine1, placeholder, true)
+      )}
+      {field("Deuxième ligne (facultative)", line2, onLine2, "Par exemple une date", titleLocked)}
       <Button variant="secondary" onClick={onDone}>
         C&apos;est bon
       </Button>
