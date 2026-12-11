@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PencilIcon } from "@/components/ui/icons";
 import { FRAME_FONT_FAMILY } from "@/lib/print/fonts";
 import {
@@ -28,6 +28,8 @@ interface Line {
   style: BandLineStyle;
   /** The CSS font stack the line is drawn with. */
   family: string;
+  /** Its drawn width once measured with the real fonts (SCRUM-83). */
+  widthMm?: number;
 }
 
 /** Share of the band's width a fitted line may take on screen. */
@@ -37,8 +39,16 @@ const SAFETY = 0.95;
 function lineSpecs(frame: FrameText | null | undefined) {
   const font = frameFontOf(frame?.font);
   return [
-    { raw: frame?.line1 ?? "", style: titleStyle(font), family: FRAME_FONT_FAMILY[font] },
-    { raw: frame?.line2 ?? "", style: BAND.line2 as BandLineStyle, family: FRAME_FONT_FAMILY.inter },
+    {
+      raw: frame?.line1 ?? "",
+      style: titleStyle(font),
+      family: FRAME_FONT_FAMILY[font],
+    },
+    {
+      raw: frame?.line2 ?? "",
+      style: BAND.line2 as BandLineStyle,
+      family: FRAME_FONT_FAMILY.inter,
+    },
   ];
 }
 
@@ -57,7 +67,7 @@ function useBandLines(frame: FrameText | null | undefined): Line[] {
       sizeMm: style.sizeMm,
       style,
       family,
-    }))
+    })),
   );
 
   useEffect(() => {
@@ -96,8 +106,17 @@ function useBandLines(frame: FrameText | null | undefined): Line[] {
           };
           // A little margin: drawn small, some systems widen letters a bit
           // (hinting), and the line would end cut by the browser.
-          return { ...fitLine(text, style, bandTextWidthMm() * SAFETY, measureEm), style, family };
-        })
+          const fitted = fitLine(
+            text,
+            style,
+            bandTextWidthMm() * SAFETY,
+            measureEm,
+          );
+          const widthMm = fitted.text
+            ? measureEm(fitted.text) * fitted.sizeMm
+            : 0;
+          return { ...fitted, style, family, widthMm };
+        }),
       );
       probe.remove();
     };
@@ -105,7 +124,9 @@ function useBandLines(frame: FrameText | null | undefined): Line[] {
     // lazily, and a fallback font would give other widths).
     if (document.fonts?.load) {
       Promise.all(
-        specs.map(({ style }, i) => document.fonts.load(`${style.bold ? 700 : 400} 16px ${resolved[i]}`))
+        specs.map(({ style }, i) =>
+          document.fonts.load(`${style.bold ? 700 : 400} 16px ${resolved[i]}`),
+        ),
       ).then(fit, fit);
     } else fit();
     return () => {
@@ -114,15 +135,97 @@ function useBandLines(frame: FrameText | null | undefined): Line[] {
     };
   }, [line1, line2, font]);
 
-  return lines.filter((line) => line.text.length > 0);
+  return lines;
 }
 
-/** The texts and the icon below the photo, placed as on the print. */
-function Band({ frame }: { frame: FrameText }) {
-  const lines = useBandLines(frame);
+/** The pencil's room after the title (SCRUM-83), in CSS pixels. */
+const PEN_PX = 28;
+/** Its touch target around the drawn circle. */
+const PEN_TOUCH_PX = 44;
+const PEN_PAD_PX = (PEN_TOUCH_PX - PEN_PX) / 2;
+const PEN_GAP_MM = 1.6;
+/** The pencil may use the gap before the icon, never touch the icon. */
+const PEN_LIMIT_MM = PRINT_LAYOUT.photoMm.width - BAND.iconMm - 0.8;
+
+/** The band's width in pixels, followed as the page is resized. */
+function useWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => setWidth(el.getBoundingClientRect().width);
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(read);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+function Pen({
+  onClick,
+  style,
+}: {
+  onClick: () => void;
+  style: React.CSSProperties;
+}) {
+  return (
+    <button
+      type="button"
+      data-testid="frame-text-edit"
+      onClick={onClick}
+      aria-label="Modifier le texte du tirage"
+      // 28 px drawn, 44 px to touch.
+      className="group absolute z-10 flex items-center justify-center"
+      style={{ width: PEN_TOUCH_PX, height: PEN_TOUCH_PX, ...style }}
+    >
+      <span
+        data-testid="frame-text-edit-circle"
+        className="flex items-center justify-center rounded-full bg-surface text-accent shadow-lift ring-1 ring-black/5 transition-transform group-active:scale-90"
+        style={{ width: PEN_PX, height: PEN_PX }}
+      >
+        <PencilIcon size={16} />
+      </span>
+    </button>
+  );
+}
+
+/**
+ * The texts and the icon below the photo, placed as on the print.
+ * `hint`: shown in place of an empty line 2, screen only (SCRUM-83).
+ * `onEditText`: the pencil, right after the title when there is room, else
+ * just above the band on the right.
+ */
+function Band({
+  frame,
+  hint,
+  onEditText,
+}: {
+  frame: FrameText;
+  hint?: string;
+  onEditText?: () => void;
+}) {
+  const all = useBandLines(frame);
+  const [ref, widthPx] = useWidth();
+  const lines = all.filter((line) => line.text.length > 0);
+  const showHint = Boolean(hint) && !all[1]?.text;
   const bandTop = layout.photo.top + layout.photo.height;
+
+  const title = all[0];
+  const pxPerMm = widthPx / PRINT_LAYOUT.photoMm.width;
+  const penLeftMm = (title?.widthMm ?? 0) + PEN_GAP_MM;
+  const afterTitle =
+    Boolean(onEditText) &&
+    Boolean(title?.text) &&
+    title?.widthMm !== undefined &&
+    pxPerMm > 0 &&
+    penLeftMm * pxPerMm + PEN_PX <= PEN_LIMIT_MM * pxPerMm;
+
   return (
     <div
+      ref={ref}
       data-testid="print-band"
       className="absolute flex items-center justify-between text-left"
       style={{
@@ -136,25 +239,64 @@ function Band({ frame }: { frame: FrameText }) {
         className="flex min-w-0 flex-col"
         style={{ width: cqw(bandTextWidthMm()), gap: cqw(BAND.lineGapMm) }}
       >
-        {lines.map((line, i) => (
+        {lines.map((line, i) => {
+          const text = (
+            <span
+              key={i}
+              data-testid={`print-line${all.indexOf(line) + 1}`}
+              data-font={line.style.font}
+              className="overflow-hidden text-ellipsis whitespace-nowrap"
+              style={{
+                fontFamily: line.family,
+                fontSize: cqw(line.sizeMm),
+                lineHeight: BAND.lineHeight,
+                fontWeight: line.style.bold ? 700 : 400,
+                letterSpacing: `${line.style.letterSpacingEm}em`,
+                color: line.style.color,
+              }}
+            >
+              {line.text}
+            </span>
+          );
+          if (!(i === 0 && afterTitle)) return text;
+          // The line cuts what overflows it: the pencil sits beside it.
+          return (
+            <div key={i} className="relative">
+              {text}
+              <Pen
+                onClick={onEditText!}
+                style={{
+                  left: `calc(${cqw(penLeftMm)} - ${PEN_PAD_PX}px)`,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                }}
+              />
+            </div>
+          );
+        })}
+        {showHint && (
           <span
-            key={i}
-            data-testid={`print-line${i + 1}`}
-            data-font={line.style.font}
+            aria-hidden="true"
+            data-testid="print-line2-hint"
             className="overflow-hidden text-ellipsis whitespace-nowrap"
             style={{
-              fontFamily: line.family,
-              fontSize: cqw(line.sizeMm),
+              fontFamily: FRAME_FONT_FAMILY.inter,
+              fontSize: cqw(BAND.line2.sizeMm),
               lineHeight: BAND.lineHeight,
-              fontWeight: line.style.bold ? 700 : 400,
-              letterSpacing: `${line.style.letterSpacingEm}em`,
-              color: line.style.color,
+              letterSpacing: `${BAND.line2.letterSpacingEm}em`,
+              color: "#A8999C",
             }}
           >
-            {line.text}
+            {hint!.toUpperCase()}
           </span>
-        ))}
+        )}
       </div>
+      {onEditText && !afterTitle && (
+        <Pen
+          onClick={onEditText}
+          style={{ right: 8 - PEN_PAD_PX, bottom: `calc(100% + ${8 - PEN_PAD_PX}px)` }}
+        />
+      )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/brand/icone-couleur.svg"
@@ -188,8 +330,8 @@ function cropStyle(zone: CropZone) {
  *
  * `onOpen`: the page becomes a button that shows it full screen (SCRUM-66).
  * `frame`: the texts of the band below the photo (SCRUM-60).
- * `onEditText`: a pencil on the photo, just above the band, and the band
- * itself, open the texts (SCRUM-75). Screen only: never on the print, off by
+ * `onEditText`: a pencil right after the title (SCRUM-83; just above the
+ * band when there is no room), and the band itself, open the texts (SCRUM-75). Screen only: never on the print, off by
  * default (thumbnails, admin, full screen).
  */
 export function PrintPreview({
@@ -201,6 +343,7 @@ export function PrintPreview({
   frame,
   crop,
   onEditText,
+  subtitleHint,
 }: {
   /** null: the photo could not be loaded; the page and its band stay. */
   src: string | null;
@@ -212,6 +355,8 @@ export function PrintPreview({
   /** The stored zone (SCRUM-69); without one, the middle of the photo. */
   crop?: CropZone | null;
   onEditText?: () => void;
+  /** Shown in place of an empty line 2, on screen only (SCRUM-83). */
+  subtitleHint?: string;
 }) {
   const ratio = layout.pageRatio;
   const width = fit
@@ -234,7 +379,11 @@ export function PrintPreview({
         }}
       >
         {src === null ? (
-          <span role="img" aria-label="Photo indisponible" className="block size-full" />
+          <span
+            role="img"
+            aria-label="Photo indisponible"
+            className="block size-full"
+          />
         ) : (
           // A local blob or a short-lived signed link: nothing for an image
           // optimizer to do.
@@ -248,7 +397,9 @@ export function PrintPreview({
           />
         )}
       </div>
-      {frame && <Band frame={frame} />}
+      {frame && (
+        <Band frame={frame} hint={subtitleHint} onEditText={onEditText} />
+      )}
       {onEditText && (
         <>
           {/* Opening it full screen: the photo, not the band, when both are there. */}
@@ -274,40 +425,38 @@ export function PrintPreview({
             className="absolute inset-x-0 bottom-0 cursor-pointer"
             style={{ top: `${layout.photo.top + layout.photo.height}%` }}
           />
-          <button
-            type="button"
-            data-testid="frame-text-edit"
-            onClick={onEditText}
-            aria-label="Modifier le texte du tirage"
-            className="absolute flex size-10 items-center justify-center rounded-full bg-surface text-accent shadow-lift ring-1 ring-black/5 transition-transform active:scale-90"
-            style={{
-              right: `calc(${100 - layout.photo.left - layout.photo.width}% + 8px)`,
-              bottom: `calc(${100 - layout.photo.top - layout.photo.height}% + 8px)`,
-            }}
-          >
-            <PencilIcon size={18} />
-          </button>
+          {/* Without texts, the pencil stays on the photo, just above the band. */}
+          {!frame && (
+            <Pen
+              onClick={onEditText}
+              style={{
+                right: `calc(${100 - layout.photo.left - layout.photo.width}% + ${8 - PEN_PAD_PX}px)`,
+                bottom: `calc(${100 - layout.photo.top - layout.photo.height}% + ${8 - PEN_PAD_PX}px)`,
+              }}
+            />
+          )}
         </>
       )}
     </div>
   );
 
-  const page = onOpen && !onEditText ? (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={openLabel}
-      // A button shrinks to its content: without `fit`, it takes the width
-      // the page is sized against (SCRUM-69).
-      className={`flex max-h-full max-w-full justify-center rounded-sm transition-transform active:scale-[0.98] ${
-        fit ? "" : "w-full"
-      }`}
-    >
-      {sheet}
-    </button>
-  ) : (
-    sheet
-  );
+  const page =
+    onOpen && !onEditText ? (
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={openLabel}
+        // A button shrinks to its content: without `fit`, it takes the width
+        // the page is sized against (SCRUM-69).
+        className={`flex max-h-full max-w-full justify-center rounded-sm transition-transform active:scale-[0.98] ${
+          fit ? "" : "w-full"
+        }`}
+      >
+        {sheet}
+      </button>
+    ) : (
+      sheet
+    );
 
   if (!fit) return page;
   return (

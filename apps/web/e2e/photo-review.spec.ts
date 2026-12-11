@@ -81,6 +81,14 @@ for (const size of [
  *   And le tirage reste visible et suit chaque frappe
  *   And « C'est bon » ferme le panneau et garde le texte
  */
+/** The drawn width of the title, not its box (which runs to the icon). */
+const textWidth = (page: Page) =>
+  page.getByTestId("print-line1").evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return range.getBoundingClientRect().width;
+  });
+
 test("le crayon sur le tirage ouvre le texte, le tirage suit, « C'est bon » le garde", async ({ page }) => {
   await openReview(page);
   // The old line under the print is gone.
@@ -88,13 +96,15 @@ test("le crayon sur le tirage ouvre le texte, le tirage suit, « C'est bon » le
 
   const pencil = page.getByRole("button", { name: "Modifier le texte du tirage" });
   await expect(pencil).toBeVisible();
-  // On the photo, just above the band: never over the text or the icon.
-  const photo = (await page.getByTestId("print-photo").locator("xpath=..").boundingBox())!;
-  const chip = (await pencil.boundingBox())!;
-  expect(chip.y + chip.height).toBeLessThanOrEqual(photo.y + photo.height);
-  expect(chip.x + chip.width).toBeLessThanOrEqual(photo.x + photo.width);
+  // In the band, right after the title, before the icon (SCRUM-83).
+  const title = (await page.getByTestId("print-line1").boundingBox())!;
+  const icon = (await page.getByTestId("print-icon").boundingBox())!;
+  const circle = (await page.getByTestId("frame-text-edit-circle").boundingBox())!;
+  expect(circle.x).toBeGreaterThanOrEqual(title.x + (await textWidth(page)) - 1);
+  expect(circle.x + circle.width).toBeLessThanOrEqual(icon.x);
+  expect(Math.abs(circle.y + circle.height / 2 - (title.y + title.height / 2))).toBeLessThanOrEqual(2);
   // A target big enough for a thumb.
-  expect(chip.width).toBeGreaterThanOrEqual(40);
+  expect((await pencil.boundingBox())!.width).toBeGreaterThanOrEqual(44);
 
   await pencil.click();
   const editor = page.getByTestId("frame-text-editor");
