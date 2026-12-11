@@ -2,15 +2,20 @@
 
 import { FormEvent, useState } from "react";
 import { DENIED, FAILED } from "@/components/admin/create-event-form";
-import { FrameFontPicker, type FrameFontOutcome } from "@/components/admin/frame-font-picker";
-import { FrameStylePicker, type FrameStyleOutcome } from "@/components/admin/frame-style-picker";
+import {
+  AmbiancePicker,
+  type AmbianceImageOutcome,
+  type CustomImage,
+  type FrameAmbianceOutcome,
+  type OfferedAmbiancesOutcome,
+} from "@/components/admin/ambiance-picker";
 import { FrameTitleLockToggle, type FrameTitleLockOutcome } from "@/components/admin/frame-title-lock-toggle";
 import { PhotoFiltersToggle, type PhotoFiltersOutcome } from "@/components/admin/photo-filters-toggle";
 import { PrintPreview } from "@/components/guest/print-preview";
 import { Button } from "@/components/ui/button";
-import type { AdminEvent, FrameStyle, FrameTitleResult } from "@/lib/admin/events";
+import type { AdminEvent, FrameTitleResult } from "@/lib/admin/events";
 import { MAX_FRAME_TITLE_LENGTH } from "@/lib/admin/events-input";
-import type { FrameFont } from "@/lib/print/layout";
+import { ambianceLook, type AmbianceId } from "@/lib/print/ambiances";
 
 export type FrameTitleOutcome = FrameTitleResult | { kind: "denied" };
 
@@ -28,22 +33,38 @@ const SAMPLE_PHOTO =
 export function FrameTitleForm({
   event,
   onSave,
-  onSaveFont,
-  onSaveStyle,
+  onSaveAmbiance,
+  onSaveOffered,
+  onSaveImage,
   onSavePhotoFilters,
   onSaveTitleLock,
 }: {
   event: AdminEvent;
   onSave: (title: string) => Promise<FrameTitleOutcome>;
-  onSaveFont: (font: string) => Promise<FrameFontOutcome>;
-  onSaveStyle: (form: FormData) => Promise<FrameStyleOutcome>;
+  onSaveAmbiance: (id: AmbianceId) => Promise<FrameAmbianceOutcome>;
+  onSaveOffered: (ids: AmbianceId[]) => Promise<OfferedAmbiancesOutcome>;
+  onSaveImage: (form: FormData) => Promise<AmbianceImageOutcome>;
   onSavePhotoFilters: (enabled: boolean) => Promise<PhotoFiltersOutcome>;
   onSaveTitleLock: (locked: boolean) => Promise<FrameTitleLockOutcome>;
 }) {
   const [title, setTitle] = useState(event.frameTitle ?? "");
-  const [font, setFont] = useState<FrameFont>(event.frameFont);
-  const [style, setStyle] = useState<FrameStyle>(event.frameStyle);
-  const [backgroundUrl, setBackgroundUrl] = useState<string | null>(event.frameBackgroundUrl ?? null);
+  const [ambiance, setAmbiance] = useState<AmbianceId | null>(event.frameAmbiance);
+  const [offered, setOffered] = useState<AmbianceId[]>(event.offeredAmbiances);
+  const [custom, setCustom] = useState<CustomImage>({
+    textColor: event.frameStyle.textColor,
+    url: event.frameBackgroundUrl ?? null,
+    sent: event.frameStyle.backgroundPath !== null,
+  });
+  // The print as it will come out: the default ambiance; none (an event made
+  // before SCRUM-90 and never set): its own style.
+  const look = ambiance
+    ? ambianceLook(ambiance, { textColor: custom.textColor, imageUrl: custom.url })
+    : {
+        background: event.frameStyle.background,
+        textColor: event.frameStyle.textColor,
+        font: event.frameFont,
+        backgroundSrc: event.frameStyle.background === "image" ? custom.url : null,
+      };
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   const length = Array.from(title.trim()).length;
@@ -113,20 +134,18 @@ export function FrameTitleForm({
           </p>
         )}
         <FrameTitleLockToggle locked={event.frameTitleLocked} onSave={onSaveTitleLock} />
-        <FrameFontPicker
-          title={title.trim() || event.name}
-          value={font}
-          onChange={setFont}
-          onSave={onSaveFont}
-        />
-        <FrameStylePicker
-          value={style}
-          backgroundUrl={backgroundUrl}
-          onChange={(next, url) => {
-            setStyle(next);
-            setBackgroundUrl(url);
+        <AmbiancePicker
+          ambiance={ambiance}
+          offered={offered}
+          custom={custom}
+          onChange={(next) => {
+            if (next.ambiance !== undefined) setAmbiance(next.ambiance);
+            if (next.offered) setOffered(next.offered);
+            if (next.custom) setCustom(next.custom);
           }}
-          onSave={onSaveStyle}
+          onSaveAmbiance={onSaveAmbiance}
+          onSaveOffered={onSaveOffered}
+          onSaveImage={onSaveImage}
         />
         <PhotoFiltersToggle initial={event.photoFilters} onSave={onSavePhotoFilters} />
       </div>
@@ -140,11 +159,11 @@ export function FrameTitleForm({
           frame={{
             line1: title.trim() || event.name,
             line2: null,
-            font,
-            background: style.background,
-            textColor: style.textColor,
+            font: look.font,
+            background: look.background,
+            textColor: look.textColor,
           }}
-          backgroundSrc={style.background === "image" ? backgroundUrl : null}
+          backgroundSrc={look.backgroundSrc}
         />
       </div>
     </form>

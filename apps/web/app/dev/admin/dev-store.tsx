@@ -15,7 +15,8 @@ import {
 } from "@/lib/admin/events";
 import { validateEventInput } from "@/lib/admin/events-input";
 import type { EventOverview } from "@/lib/admin/overview";
-import { BAND, cleanLine, frameBackgroundOf, frameFontOf, frameTextColorOf } from "@/lib/print/layout";
+import { AMBIANCE_IDS, ambianceOf } from "@/lib/print/ambiances";
+import { BAND, cleanLine } from "@/lib/print/layout";
 
 export const DEMO_ID = "11111111-1111-4111-8111-111111111111";
 
@@ -39,6 +40,8 @@ function demoEvent(): AdminEvent {
     frameStyle: { ...DEFAULT_STYLE },
     photoFilters: true,
     frameTitleLocked: false,
+    frameAmbiance: "classique",
+    offeredAmbiances: [],
     purging: false,
     purgedAt: null,
   };
@@ -65,6 +68,8 @@ function otherEvents(): AdminEvent[] {
       frameStyle: { ...DEFAULT_STYLE },
       photoFilters: true,
       frameTitleLocked: false,
+      frameAmbiance: "classique",
+      offeredAmbiances: [],
       purging: n === 8,
       purgedAt: n === 12 || n === 24 ? "2026-12-01T10:00:00Z" : null,
     };
@@ -124,7 +129,8 @@ const fakePhoto = (n: number) => `data:image/jpeg;base64,${btoa(`photo ${n}`)}`;
 interface Modes {
   export: string | null;
   purge: string | null;
-  police: string | null;
+  /** ?ambiance=refus: the session has expired. */
+  ambiance: string | null;
   /** ?fond=reseau: the first image does not reach the server (SCRUM-85). */
   fond: string | null;
   filtres: string | null;
@@ -162,7 +168,7 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
     const read: Modes = {
       export: params.get("export"),
       purge: params.get("purge"),
-      police: params.get("police"),
+      ambiance: params.get("ambiance"),
       fond: params.get("fond"),
       filtres: params.get("filtres"),
       verrou: params.get("verrou"),
@@ -186,8 +192,9 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
   eventsRef.current = events;
   const [calls, setCalls] = useState(0);
   const [titles, setTitles] = useState<string[]>([]);
-  const [fonts, setFonts] = useState<string[]>([]);
-  const [styles, setStyles] = useState<string[]>([]);
+  const [ambianceCalls, setAmbianceCalls] = useState<string[]>([]);
+  const [offeredCalls, setOfferedCalls] = useState<string[]>([]);
+  const [imageCalls, setImageCalls] = useState<string[]>([]);
   const [filterCalls, setFilterCalls] = useState<string[]>([]);
   const [lockCalls, setLockCalls] = useState<string[]>([]);
   const imageFailures = useRef(0);
@@ -221,6 +228,8 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
           frameStyle: { ...DEFAULT_STYLE },
           photoFilters: true,
           frameTitleLocked: false,
+          frameAmbiance: "classique",
+          offeredAmbiances: [],
           purging: false,
           purgedAt: null,
         };
@@ -244,36 +253,51 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
           update(eventId, { frameTitle: clean || null });
           return { kind: "applied", frameTitle: clean || null };
         },
-        /** ?police=refus: the session has expired. */
-        async onFrameFont(eventId, font) {
+        /** ?ambiance=refus: the session has expired. */
+        async onFrameAmbiance(eventId: string, ambiance: string) {
           await wait(200);
-          if (modes.police === "refus") return { kind: "denied" };
-          const frameFont = frameFontOf(font);
-          setFonts((list) => [...list, frameFont]);
-          update(eventId, { frameFont });
-          return { kind: "applied", frameFont };
+          if (modes.ambiance === "refus") return { kind: "denied" as const };
+          const id = ambianceOf(ambiance);
+          const current = eventsRef.current.find((e) => e.id === eventId);
+          if (!id || !current || (id === "personnalisee" && !current.frameStyle.backgroundPath)) {
+            return { kind: "error" as const };
+          }
+          setAmbianceCalls((list) => [...list, id]);
+          update(eventId, { frameAmbiance: id });
+          return { kind: "applied" as const, frameAmbiance: id };
         },
-        /** As the server: an image is stored under a new name, then chosen. */
-        async onFrameStyle(eventId, form) {
+        async onOfferedAmbiances(eventId: string, ambiances: string[]) {
+          await wait(200);
+          if (modes.ambiance === "refus") return { kind: "denied" as const };
+          const list = AMBIANCE_IDS.filter((id) => ambiances.includes(id));
+          setOfferedCalls((calls) => [...calls, list.join(",") || "aucune"]);
+          update(eventId, { offeredAmbiances: list });
+          return { kind: "applied" as const, offeredAmbiances: list };
+        },
+        /** As the server: a new name each time, ink for a light image. ?fond=reseau: the first one fails. */
+        async onAmbianceImage(eventId: string, form: FormData) {
           await wait(200);
           const image = form.get("image");
+          if (!(image instanceof Blob) || image.size === 0) return { kind: "error" as const };
+          if (modes.fond === "reseau" && imageFailures.current++ === 0) return { kind: "error" as const };
+          const backgroundPath = `${eventId}/frame-background/${crypto.randomUUID()}.jpg`;
+          const url = URL.createObjectURL(image);
+          const makeDefault = form.get("makeDefault") === "true";
+          setImageCalls((list) => [...list, makeDefault ? "image:defaut" : "image"]);
           const current = eventsRef.current.find((e) => e.id === eventId);
-          if (!current) return { kind: "error" };
-          let backgroundPath = current.frameStyle.backgroundPath;
-          let url: string | null = null;
-          if (image instanceof Blob && image.size > 0) {
-            if (modes.fond === "reseau" && imageFailures.current++ === 0) return { kind: "error" };
-            backgroundPath = `${eventId}/frame-background/${crypto.randomUUID()}.jpg`;
-            url = URL.createObjectURL(image);
-          }
-          const background = frameBackgroundOf(form.get("background"));
-          if (background === "image" && !backgroundPath) {
-            return { kind: "invalid", message: "Choisissez d'abord une image." };
-          }
-          const style: FrameStyle = { background, backgroundPath, textColor: frameTextColorOf(form.get("textColor")) };
-          setStyles((list) => [...list, `${style.background}:${style.textColor}${url ? ":image" : ""}`]);
-          update(eventId, { frameStyle: style, frameBackgroundUrl: url ?? current.frameBackgroundUrl ?? null });
-          return { kind: "applied", style, backgroundUrl: url ?? current.frameBackgroundUrl ?? null };
+          if (!current) return { kind: "error" as const };
+          update(eventId, {
+            frameStyle: { ...current.frameStyle, background: "image", backgroundPath, textColor: "ink" },
+            frameBackgroundUrl: url,
+            ...(makeDefault ? { frameAmbiance: "personnalisee" as const } : {}),
+          });
+          return {
+            kind: "applied" as const,
+            backgroundPath,
+            textColor: "ink" as const,
+            backgroundUrl: url,
+            frameAmbiance: makeDefault ? ("personnalisee" as const) : null,
+          };
         },
         /** ?filtres=refus: the session has expired. */
         async onPhotoFilters(eventId, enabled) {
@@ -340,8 +364,9 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
       <p data-testid="purge-calls" className="sr-only">{purges}</p>
       <p data-testid="reset-calls" className="sr-only">{resets}</p>
       <p data-testid="frame-title-calls" className="sr-only">{titles.join("|")}</p>
-      <p data-testid="frame-font-calls" className="sr-only">{fonts.join("|")}</p>
-      <p data-testid="frame-style-calls" className="sr-only">{styles.join("|")}</p>
+      <p data-testid="ambiance-calls" className="sr-only">{ambianceCalls.join("|")}</p>
+      <p data-testid="offered-calls" className="sr-only">{offeredCalls.join("|")}</p>
+      <p data-testid="ambiance-image-calls" className="sr-only">{imageCalls.join("|")}</p>
       <p data-testid="photo-filters-calls" className="sr-only">{filterCalls.join("|")}</p>
       <p data-testid="frame-title-lock-calls" className="sr-only">{lockCalls.join("|")}</p>
       <AdminShell base="/dev/admin" email="equipe@example.com" onSignOut={() => undefined}>
