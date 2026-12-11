@@ -10,7 +10,8 @@
     "build": "tsc",
     "start": "node --env-file=.env dist/index.js",
     "lint": "tsc --noEmit",
-    "check": "npm run build --silent && node --env-file-if-exists=.env dist/check.js"
+    "check": "npm run build --silent && node --env-file-if-exists=.env dist/check.js",
+    "upload-ambiances": "npm run build --silent && node --env-file=.env dist/upload-ambiances.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.47.0",
