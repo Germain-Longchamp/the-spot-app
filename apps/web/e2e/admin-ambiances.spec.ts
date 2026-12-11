@@ -41,7 +41,7 @@ test.describe("onglet Tirage", () => {
     await expect(page.getByRole("radio", { name: "Classique" })).toBeChecked();
     await expect(preview.getByTestId("print-page")).toHaveAttribute("data-background", "white");
     await page.getByTestId("ambiance-default-solaire").click();
-    await expect(page.getByText("Enregistré : les tirages seront en Solaire par défaut.")).toBeVisible();
+    await expect(page.getByTestId("section-ambiances-saved")).toHaveText(/Enregistré/);
     await expect(page.getByRole("radio", { name: "Solaire" })).toBeChecked();
     await expect(preview.getByTestId("print-page")).toHaveAttribute("data-background", "image");
     await expect(page.getByTestId("ambiance-calls")).toHaveText("solaire");
@@ -54,16 +54,16 @@ test.describe("onglet Tirage", () => {
   test("cocher Riviera et Sauge, tout cocher, aucune", async ({ page }) => {
     await page.goto(TIRAGE);
     await page.getByTestId("ambiance-offered-sauge").click();
-    await expect(page.getByText("Enregistré : les invités choisissent parmi 2 ambiances.")).toBeVisible();
+    await expect(page.getByTestId("preview-summary")).toContainText("parmi 2 ambiances");
     await page.getByTestId("ambiance-offered-riviera").click();
-    await expect(page.getByText("Enregistré : les invités choisissent parmi 3 ambiances.")).toBeVisible();
+    await expect(page.getByTestId("preview-summary")).toContainText("parmi 3 ambiances");
     await expect(page.getByTestId("ambiance-offered-riviera").getByRole("checkbox")).toBeChecked();
     await page.getByRole("button", { name: "Tout cocher" }).click();
     // Personnalisée needs an image first.
-    await expect(page.getByText("Enregistré : les invités choisissent parmi 9 ambiances.")).toBeVisible();
+    await expect(page.getByTestId("preview-summary")).toContainText("parmi 9 ambiances");
     await expect(page.getByTestId("ambiance-offered-personnalisee").getByRole("checkbox")).toBeDisabled();
     await page.getByRole("button", { name: "Aucune" }).click();
-    await expect(page.getByText("Enregistré : les invités n'ont pas d'autre ambiance à choisir.")).toBeVisible();
+    await expect(page.getByTestId("preview-summary")).toContainText("Une seule ambiance");
     await expect(page.getByTestId("offered-calls")).toHaveText(
       "sauge|riviera,sauge|creme,solaire,aube,crepuscule,riviera,sauge,nuit_ete,cerise|aucune"
     );
@@ -77,7 +77,7 @@ test.describe("onglet Tirage", () => {
     const chooser = page.waitForEvent("filechooser");
     await tile.click();
     await (await chooser).setFiles({ name: "fond.png", mimeType: "image/png", buffer: await plain(600, 900, [245, 240, 225]) });
-    await expect(page.getByText(/votre image est l'ambiance par défaut/)).toBeVisible();
+    await expect(page.getByTestId("section-ambiances-saved")).toHaveText(/Enregistré/);
     await expect(page.getByRole("radio", { name: "Personnalisée" })).toBeChecked();
     await expect(page.getByTestId("ambiance-image-calls")).toHaveText("image:defaut");
     const printPage = page.getByTestId("frame-title-preview").getByTestId("print-page");
@@ -90,7 +90,7 @@ test.describe("onglet Tirage", () => {
       mimeType: "image/png",
       buffer: await plain(600, 900, [30, 25, 60]),
     });
-    await expect(page.getByText("Image enregistrée pour l'ambiance Personnalisée.", { exact: false })).toBeVisible();
+    await expect(page.getByTestId("ambiance-image-calls")).toHaveText("image:defaut|image");
     await expect(page.getByRole("radio", { name: "Classique" })).toBeChecked();
   });
 

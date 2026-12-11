@@ -1,37 +1,41 @@
 "use client";
 
 import { useState } from "react";
+import { SettingError, useSettingFeedback } from "@/components/admin/settings-section";
 
 export type SwitchOutcome = { kind: "applied"; value: boolean } | { kind: "error" } | { kind: "denied" };
 
 /**
  * An on/off setting of the event, saved as soon as switched; back to where
- * it was if it was not saved (SCRUM-86, SCRUM-87).
+ * it was if it was not saved (SCRUM-86, SCRUM-87). Saved: « Enregistré » by
+ * its section's title; not saved: a red line under it (SCRUM-91).
  */
 export function SettingSwitch({
   label,
   hint,
   testId,
   initial,
-  savedText,
   onSave,
+  onApplied,
 }: {
   label: string;
   hint: string;
   testId: string;
   initial: boolean;
-  savedText: (value: boolean) => string;
   onSave: (value: boolean) => Promise<SwitchOutcome>;
+  /** The value now saved, for the preview's summary. */
+  onApplied?: (value: boolean) => void;
 }) {
+  const feedback = useSettingFeedback();
   const [enabled, setEnabled] = useState(initial);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   async function toggle(next: boolean) {
     if (busy) return;
     setEnabled(next);
     setBusy(true);
-    setMessage(null);
+    setError(null);
     let outcome: SwitchOutcome;
     try {
       outcome = await onSave(next);
@@ -40,16 +44,12 @@ export function SettingSwitch({
     }
     if (outcome.kind === "applied") {
       setEnabled(outcome.value);
-      setMessage({ error: false, text: savedText(outcome.value) });
+      onApplied?.(outcome.value);
+      feedback.saved();
     } else {
       setEnabled(!next);
-      setMessage({
-        error: true,
-        text:
-          outcome.kind === "denied"
-            ? "Votre session a expiré. Reconnectez-vous."
-            : "Le réglage n'a pas été enregistré. Vérifiez le réseau, puis réessayez.",
-      });
+      if (outcome.kind === "denied") feedback.denied();
+      else setError("Le réglage n'a pas été enregistré. Vérifiez le réseau, puis réessayez.");
     }
     setBusy(false);
   }
@@ -81,11 +81,7 @@ export function SettingSwitch({
           />
         </span>
       </label>
-      {message && (
-        <p role={message.error ? "alert" : "status"} className={`text-sm ${message.error ? "text-danger" : ""}`}>
-          {message.text}
-        </p>
-      )}
+      <SettingError text={error} />
     </div>
   );
 }

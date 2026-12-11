@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import type { FrameAmbianceResult, OfferedAmbiancesResult } from "@/lib/admin/events";
 import type { AmbianceImageResult } from "@/lib/admin/frame-style";
 import { prepareBackground } from "@/lib/admin/frame-background";
+import { SettingError, useSettingFeedback } from "@/components/admin/settings-section";
 import { AmbianceSwatch } from "@/components/ui/ambiance-swatch";
 import { AMBIANCE_IDS, AMBIANCES, type AmbianceId } from "@/lib/print/ambiances";
 import type { FrameTextColor } from "@/lib/print/layout";
@@ -20,19 +21,7 @@ export interface CustomImage {
   sent: boolean;
 }
 
-const DENIED = "Votre session a expiré. Reconnectez-vous.";
 const FAILED = "Le réglage n'a pas été enregistré. Vérifiez le réseau, puis réessayez.";
-
-type Message = { error: boolean; text: string } | null;
-
-function Status({ message }: { message: Message }) {
-  if (!message) return null;
-  return (
-    <p role={message.error ? "alert" : "status"} className={`text-sm ${message.error ? "text-danger" : ""}`}>
-      {message.text}
-    </p>
-  );
-}
 
 const tile = (on: boolean, disabled = false) =>
   `flex cursor-pointer flex-col items-center gap-1 rounded-xl border p-1.5 text-xs font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent ${
@@ -53,6 +42,7 @@ export function AmbiancePicker({
   onSaveAmbiance,
   onSaveOffered,
   onSaveImage,
+  onPreview,
 }: {
   ambiance: AmbianceId | null;
   offered: AmbianceId[];
@@ -61,23 +51,27 @@ export function AmbiancePicker({
   onSaveAmbiance: (id: AmbianceId) => Promise<FrameAmbianceOutcome>;
   onSaveOffered: (ids: AmbianceId[]) => Promise<OfferedAmbiancesOutcome>;
   onSaveImage: (form: FormData) => Promise<AmbianceImageOutcome>;
+  /** An offered ambiance pointed at or touched, shown on the preview without choosing it; null: back. */
+  onPreview?: (id: AmbianceId | null) => void;
 }) {
+  const feedback = useSettingFeedback();
   const input = useRef<HTMLInputElement>(null);
   const makeDefault = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [defaultMessage, setDefaultMessage] = useState<Message>(null);
-  const [offeredMessage, setOfferedMessage] = useState<Message>(null);
+  const [uploading, setUploading] = useState(false);
+  const [defaultError, setDefaultError] = useState<string | null>(null);
+  const [offeredError, setOfferedError] = useState<string | null>(null);
   // An image that could not be sent, kept for « Réessayer ».
   const [pending, setPending] = useState<{ file: Blob; makeDefault: boolean } | null>(null);
 
+  /** Saved: « Enregistré » by the section's title; expired: the tab's message; else a red line. */
   async function run<T extends { kind: string }>(
     action: () => Promise<T>,
-    say: (m: Message) => void,
-    applied: (outcome: T) => string,
+    sayError: (text: string | null) => void,
     undo: () => void
   ): Promise<T | null> {
     setBusy(true);
-    say(null);
+    sayError(null);
     let outcome: T | { kind: "error" };
     try {
       outcome = await action();
@@ -86,19 +80,12 @@ export function AmbiancePicker({
     }
     setBusy(false);
     if (outcome.kind === "applied") {
-      say({ error: false, text: applied(outcome as T) });
+      feedback.saved();
       return outcome as T;
     }
     undo();
-    say({
-      error: true,
-      text:
-        outcome.kind === "denied"
-          ? DENIED
-          : outcome.kind === "invalid" && "message" in outcome
-            ? String(outcome.message)
-            : FAILED,
-    });
+    if (outcome.kind === "denied") feedback.denied();
+    else sayError(outcome.kind === "invalid" && "message" in outcome ? String(outcome.message) : FAILED);
     return null;
   }
 
@@ -113,8 +100,7 @@ export function AmbiancePicker({
     onChange({ ambiance: id });
     const outcome = await run(
       () => onSaveAmbiance(id),
-      setDefaultMessage,
-      (o) => `Enregistré : les tirages seront en ${AMBIANCES[(o as { frameAmbiance: AmbianceId }).frameAmbiance].label} par défaut.`,
+      setDefaultError,
       () => onChange({ ambiance: previous })
     );
     if (outcome?.kind === "applied") onChange({ ambiance: outcome.frameAmbiance });
@@ -126,13 +112,7 @@ export function AmbiancePicker({
     onChange({ offered: ids });
     const outcome = await run(
       () => onSaveOffered(ids),
-      setOfferedMessage,
-      (o) => {
-        const n = (o as { offeredAmbiances: AmbianceId[] }).offeredAmbiances.filter((id) => id !== ambiance).length;
-        return n === 0
-          ? "Enregistré : les invités n'ont pas d'autre ambiance à choisir."
-          : `Enregistré : les invités choisissent parmi ${n + 1} ambiances.`;
-      },
+      setOfferedError,
       () => onChange({ offered: previous })
     );
     if (outcome?.kind === "applied") onChange({ offered: outcome.offeredAmbiances });
@@ -142,17 +122,13 @@ export function AmbiancePicker({
     const form = new FormData();
     form.set("image", file, "fond.jpg");
     if (asDefault) form.set("makeDefault", "true");
+    setUploading(true);
     const outcome = await run(
       () => onSaveImage(form),
-      setDefaultMessage,
-      (o) => {
-        const done = o as Extract<AmbianceImageResult, { kind: "applied" }>;
-        return done.frameAmbiance
-          ? "Enregistré : votre image est l'ambiance par défaut. Vérifiez sur l'aperçu que le texte reste lisible."
-          : "Image enregistrée pour l'ambiance Personnalisée. Vérifiez sur l'aperçu que le texte reste lisible.";
-      },
+      setDefaultError,
       () => undefined
     );
+    setUploading(false);
     if (outcome?.kind === "applied") {
       setPending(null);
       onChange({
@@ -171,7 +147,7 @@ export function AmbiancePicker({
     if (!file) return;
     const prepared = await prepareBackground(file);
     if (prepared.kind === "invalid") {
-      setDefaultMessage({ error: true, text: prepared.message });
+      setDefaultError(prepared.message);
       return;
     }
     await sendImage(prepared.file, asDefault);
@@ -262,7 +238,19 @@ export function AmbiancePicker({
           Votre image : 1200 × 1800 px (10 × 15 cm), JPG ou PNG, 10 Mo au plus. Le centre est caché par la photo ; la
           couleur du texte est choisie pour rester lisible.
         </p>
-        <Status message={defaultMessage} />
+        {uploading && (
+          <div data-testid="ambiance-image-progress" className="flex flex-col gap-1">
+            <span className="text-sm text-muted">Envoi de votre image…</span>
+            <span
+              role="progressbar"
+              aria-label="Envoi de votre image"
+              className="h-1.5 overflow-hidden rounded-full bg-divider"
+            >
+              <span className="block h-full w-1/3 rounded-full bg-accent motion-safe:animate-soft-pulse" />
+            </span>
+          </div>
+        )}
+        <SettingError text={defaultError} />
       </fieldset>
 
       <fieldset className="flex flex-col gap-2">
@@ -294,11 +282,19 @@ export function AmbiancePicker({
             const unavailable = id === "personnalisee" && !custom.sent;
             const checked = isDefault || offeredSet.has(id);
             return (
-              <label key={id} data-testid={`ambiance-offered-${id}`} className={tile(checked, unavailable)}>
+              <label
+                key={id}
+                data-testid={`ambiance-offered-${id}`}
+                className={tile(checked, unavailable)}
+                onMouseEnter={() => !unavailable && onPreview?.(id)}
+                onMouseLeave={() => onPreview?.(null)}
+              >
                 <input
                   type="checkbox"
                   checked={checked}
                   disabled={busy || isDefault || unavailable}
+                  onFocus={() => !unavailable && onPreview?.(id)}
+                  onBlur={() => onPreview?.(null)}
                   onChange={() =>
                     saveOffered(
                       offeredSet.has(id) ? offered.filter((o) => o !== id) : AMBIANCE_IDS.filter((o) => o === id || offeredSet.has(o))
@@ -313,7 +309,7 @@ export function AmbiancePicker({
             );
           })}
         </div>
-        <Status message={offeredMessage} />
+        <SettingError text={offeredError} />
       </fieldset>
     </div>
   );

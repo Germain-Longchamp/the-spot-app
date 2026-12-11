@@ -299,10 +299,11 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
             frameAmbiance: makeDefault ? ("personnalisee" as const) : null,
           };
         },
-        /** ?filtres=refus: the session has expired. */
+        /** ?filtres=refus: the session has expired; ?filtres=reseau: not saved. */
         async onPhotoFilters(eventId, enabled) {
           await wait(200);
           if (modes.filtres === "refus") return { kind: "denied" };
+          if (modes.filtres === "reseau") return { kind: "error" };
           setFilterCalls((list) => [...list, String(enabled)]);
           update(eventId, { photoFilters: enabled });
           return { kind: "applied", photoFilters: enabled };
