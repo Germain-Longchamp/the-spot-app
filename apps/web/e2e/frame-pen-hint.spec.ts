@@ -45,10 +45,11 @@ const overlaps = (
  * Scenario: Stylo à côté du texte
  *   Given l'écran « Votre photo » avec le titre « Camille & Hugo »
  *   Then le stylo est dans le pied, juste après la fin du titre, avant l'icône The Spot
+ *   (SCRUM-84 : l'icône est sur la photo ; le stylo reste dans le pied)
  *   When je le touche
  *   Then l'édition du texte s'ouvre
  */
-test("le stylo suit le titre, dans le pied, avant l'icône", async ({ page }) => {
+test("le stylo suit le titre, dans le pied", async ({ page }) => {
   await openReview(page);
 
   const band = (await page.getByTestId("print-band").boundingBox())!;
@@ -58,7 +59,8 @@ test("le stylo suit le titre, dans le pied, avant l'icône", async ({ page }) =>
   expect(pen.y).toBeGreaterThanOrEqual(band.y);
   expect(pen.x).toBeGreaterThanOrEqual(title.x + title.width);
   expect(pen.x - (title.x + title.width)).toBeLessThanOrEqual(12);
-  expect(pen.x + pen.width).toBeLessThanOrEqual(icon.x);
+  expect(pen.x + pen.width).toBeLessThanOrEqual(band.x + band.width + 0.5);
+  expect(overlaps(pen, icon)).toBe(false);
 
   await pencil(page).click();
   await expect(page.getByLabel("Votre petit mot")).toBeVisible();
