@@ -4,9 +4,9 @@ import { useRef, useState } from "react";
 import type { FrameAmbianceResult, OfferedAmbiancesResult } from "@/lib/admin/events";
 import type { AmbianceImageResult } from "@/lib/admin/frame-style";
 import { prepareBackground } from "@/lib/admin/frame-background";
-import { AMBIANCE_IDS, AMBIANCES, ambianceLook, type AmbianceId } from "@/lib/print/ambiances";
-import { FRAME_FONT_FAMILY } from "@/lib/print/fonts";
-import { FRAME_BACKGROUNDS, FRAME_FONTS, FRAME_TEXT_COLORS, type FrameTextColor } from "@/lib/print/layout";
+import { AmbianceSwatch } from "@/components/ui/ambiance-swatch";
+import { AMBIANCE_IDS, AMBIANCES, type AmbianceId } from "@/lib/print/ambiances";
+import type { FrameTextColor } from "@/lib/print/layout";
 
 export type FrameAmbianceOutcome = FrameAmbianceResult | { kind: "denied" };
 export type OfferedAmbiancesOutcome = OfferedAmbiancesResult | { kind: "denied" };
@@ -24,32 +24,6 @@ const DENIED = "Votre session a expiré. Reconnectez-vous.";
 const FAILED = "Le réglage n'a pas été enregistré. Vérifiez le réseau, puis réessayez.";
 
 type Message = { error: boolean; text: string } | null;
-
-/** A small print: the ambiance's paper with « Aa » in its font and colour. */
-function Swatch({ id, custom }: { id: AmbianceId; custom: CustomImage }) {
-  const look = ambianceLook(id, { textColor: custom.textColor, imageUrl: custom.url });
-  return (
-    <span
-      aria-hidden
-      className="flex aspect-[2/3] w-full items-end justify-center rounded-md border border-border bg-cover bg-center pb-1.5"
-      style={{
-        backgroundColor: FRAME_BACKGROUNDS[look.background].color,
-        backgroundImage: look.backgroundSrc ? `url("${look.backgroundSrc}")` : undefined,
-      }}
-    >
-      <span
-        className="text-lg leading-none"
-        style={{
-          fontFamily: FRAME_FONT_FAMILY[look.font],
-          fontWeight: FRAME_FONTS[look.font].weight,
-          color: FRAME_TEXT_COLORS[look.textColor].line1,
-        }}
-      >
-        Aa
-      </span>
-    </span>
-  );
-}
 
 function Status({ message }: { message: Message }) {
   if (!message) return null;
@@ -234,7 +208,7 @@ export function AmbiancePicker({
                     +
                   </span>
                 ) : (
-                  <Swatch id={id} custom={custom} />
+                  <AmbianceSwatch id={id} custom={{ textColor: custom.textColor, imageUrl: custom.url }} />
                 )}
                 {needsImage ? "Votre image" : AMBIANCES[id].label}
               </label>
@@ -332,7 +306,7 @@ export function AmbiancePicker({
                   }
                   className="sr-only"
                 />
-                <Swatch id={id} custom={custom} />
+                <AmbianceSwatch id={id} custom={{ textColor: custom.textColor, imageUrl: custom.url }} />
                 {AMBIANCES[id].label}
                 {isDefault && <span className="font-normal text-muted">par défaut</span>}
               </label>

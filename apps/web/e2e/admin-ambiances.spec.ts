@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 import { test, expect } from "@playwright/test";
 import { textColorFor } from "../lib/admin/frame-style";
-import { ambianceList } from "../lib/admin/events";
+import { ambianceList } from "../lib/print/ambiances";
 import { plain } from "./support/images";
 import { Fixture, TestDb } from "./support/test-db";
 

@@ -1,3 +1,4 @@
+import { ambianceList, ambianceOf, type AmbianceId } from "@/lib/print/ambiances";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { reportError, setErrorEvent } from "@/lib/errors/report";
 import {
@@ -30,6 +31,9 @@ export interface GuestEvent {
   photoFilters: boolean;
   /** The guests write only the second line; the title is the organiser's (SCRUM-87). */
   frameTitleLocked: boolean;
+  /** The default ambiance, and the others the guests may choose (SCRUM-88, 90, 89). */
+  frameAmbiance: AmbianceId | null;
+  offeredAmbiances: AmbianceId[];
 }
 
 export type EntryOutcome =
@@ -89,6 +93,8 @@ export async function enterEvent(
         photoFilters: data.event.photo_filters !== false,
         // Absent from servers before SCRUM-87: editable, as before.
         frameTitleLocked: data.event.frame_title_locked === true,
+        frameAmbiance: ambianceOf(data.event.frame_ambiance),
+        offeredAmbiances: ambianceList(data.event.offered_ambiances),
       },
     };
   } catch {
