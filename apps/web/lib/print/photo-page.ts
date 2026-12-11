@@ -2,7 +2,13 @@ import path from "node:path";
 import sharp from "sharp";
 import { setAssetsDir } from "../../../print-agent/src/band";
 import { composePage } from "../../../print-agent/src/compose";
-import { frameFontOf, type CropZone, type FrameText } from "../../../print-agent/src/layout";
+import {
+  frameBackgroundOf,
+  frameFontOf,
+  frameTextColorOf,
+  type CropZone,
+  type FrameText,
+} from "../../../print-agent/src/layout";
 
 /**
  * The whole page of a photo (SCRUM-79): photo, Polaroid borders and band, made
@@ -23,6 +29,10 @@ export interface PhotoPageRow {
   frame_line1: string | null;
   frame_line2: string | null;
   frame_font: string | null;
+  /** The paper and the texts' colour of the moment (SCRUM-85); absent: as before. */
+  frame_background?: string | null;
+  frame_background_path?: string | null;
+  frame_text_color?: string | null;
   crop_x: number | null;
   crop_y: number | null;
   crop_w: number | null;
@@ -38,9 +48,24 @@ export function pagePaths(storagePath: string): { page: string; thumb: string } 
 }
 
 /** The band as the agent reads it from a print request (supabase-store.ts). */
-export function frameOfRow(row: Pick<PhotoPageRow, "frame_line1" | "frame_line2" | "frame_font">): FrameText | null {
+export function frameOfRow(
+  row: Pick<PhotoPageRow, "frame_line1" | "frame_line2" | "frame_font" | "frame_background" | "frame_text_color">
+): FrameText | null {
   if (!row.frame_line1?.trim()) return null;
-  return { line1: row.frame_line1, line2: row.frame_line2, font: frameFontOf(row.frame_font) };
+  return {
+    line1: row.frame_line1,
+    line2: row.frame_line2,
+    font: frameFontOf(row.frame_font),
+    background: frameBackgroundOf(row.frame_background),
+    textColor: frameTextColorOf(row.frame_text_color),
+  };
+}
+
+/** The background image to fetch, only when the photo's paper is one (SCRUM-85). */
+export function backgroundPathOfRow(row: Pick<PhotoPageRow, "frame_background" | "frame_background_path">): string | null {
+  return frameBackgroundOf(row.frame_background) === "image" && row.frame_background_path
+    ? row.frame_background_path
+    : null;
 }
 
 function cropOfRow(row: PhotoPageRow): CropZone | null {
@@ -52,9 +77,10 @@ function cropOfRow(row: PhotoPageRow): CropZone | null {
 /** The page, as the agent sends it to the printer, and its light version. */
 export async function makePageFiles(
   original: Buffer,
-  row: PhotoPageRow
+  row: PhotoPageRow,
+  backgroundImage: Buffer | null = null
 ): Promise<{ page: Buffer; thumb: Buffer }> {
-  const page = await composePage(original, { crop: cropOfRow(row), frame: frameOfRow(row) });
+  const page = await composePage(original, { crop: cropOfRow(row), frame: frameOfRow(row), backgroundImage });
   const thumb = await sharp(page).resize({ width: THUMB_WIDTH_PX }).jpeg({ quality: 75 }).toBuffer();
   return { page, thumb };
 }
@@ -84,7 +110,10 @@ export async function makePhotoPage(store: PageStore, photoId: string): Promise<
 
     const original = await store.download(row.storage_path);
     if (!original) return "failed";
-    const files = await makePageFiles(original, row);
+    // Unreadable background: white paper, as on the printer (compose.ts).
+    const backgroundPath = backgroundPathOfRow(row);
+    const background = backgroundPath ? await store.download(backgroundPath) : null;
+    const files = await makePageFiles(original, row, background);
     const paths = pagePaths(row.storage_path);
     if (!(await store.upload(paths.page, files.page))) return "failed";
     if (!(await store.upload(paths.thumb, files.thumb))) return "failed";

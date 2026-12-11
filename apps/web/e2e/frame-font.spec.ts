@@ -82,7 +82,7 @@ test.describe("base de données", () => {
     const photo = await db.seedPhoto(f.eventId, f.guestId);
     await request(f.eventId, f.userId, photo);
     const claimed = await db.service<Record<string, unknown>>("claim_print_job", f.eventId, "agent-test");
-    expect(claimed.frame).toEqual({ line1: expect.any(String), line2: null, font: "dancing" });
+    expect(claimed.frame).toMatchObject({ line1: expect.any(String), line2: null, font: "dancing" });
   });
 
   /**
@@ -213,7 +213,7 @@ test.describe("agent d'impression", () => {
     const config = { eventId: "e", agentId: "a", bucket: "photos", downloadTimeoutMs: 1000 };
     const frameOfAnswer = async (frame: unknown) => (await new SupabaseJobStore(answer(frame), config).claim())?.frame;
 
-    expect(await frameOfAnswer({ line1: "Salon", line2: null, font: "dancing" })).toEqual({
+    expect(await frameOfAnswer({ line1: "Salon", line2: null, font: "dancing" })).toMatchObject({
       line1: "Salon",
       line2: null,
       font: "dancing",

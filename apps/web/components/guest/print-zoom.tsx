@@ -29,11 +29,13 @@ export function PrintZoom({
   src,
   frame,
   crop,
+  backgroundSrc,
   onClose,
 }: {
   src: string;
   frame?: FrameText | null;
   crop?: CropZone | null;
+  backgroundSrc?: string | null;
   onClose: () => void;
 }) {
   const [view, setView] = useState<View>(REST);
@@ -172,7 +174,7 @@ export function PrintZoom({
           className="flex min-h-0 flex-1 transition-transform duration-75"
           style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}
         >
-          <PrintPreview src={src} fit frame={frame} crop={crop} />
+          <PrintPreview src={src} fit frame={frame} crop={crop} backgroundSrc={backgroundSrc} />
         </div>
       </div>
     </div>,

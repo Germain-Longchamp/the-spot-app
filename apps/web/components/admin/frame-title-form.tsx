@@ -3,9 +3,10 @@
 import { FormEvent, useState } from "react";
 import { DENIED, FAILED } from "@/components/admin/create-event-form";
 import { FrameFontPicker, type FrameFontOutcome } from "@/components/admin/frame-font-picker";
+import { FrameStylePicker, type FrameStyleOutcome } from "@/components/admin/frame-style-picker";
 import { PrintPreview } from "@/components/guest/print-preview";
 import { Button } from "@/components/ui/button";
-import type { AdminEvent, FrameTitleResult } from "@/lib/admin/events";
+import type { AdminEvent, FrameStyle, FrameTitleResult } from "@/lib/admin/events";
 import { MAX_FRAME_TITLE_LENGTH } from "@/lib/admin/events-input";
 import type { FrameFont } from "@/lib/print/layout";
 
@@ -26,13 +27,17 @@ export function FrameTitleForm({
   event,
   onSave,
   onSaveFont,
+  onSaveStyle,
 }: {
   event: AdminEvent;
   onSave: (title: string) => Promise<FrameTitleOutcome>;
   onSaveFont: (font: string) => Promise<FrameFontOutcome>;
+  onSaveStyle: (form: FormData) => Promise<FrameStyleOutcome>;
 }) {
   const [title, setTitle] = useState(event.frameTitle ?? "");
   const [font, setFont] = useState<FrameFont>(event.frameFont);
+  const [style, setStyle] = useState<FrameStyle>(event.frameStyle);
+  const [backgroundUrl, setBackgroundUrl] = useState<string | null>(event.frameBackgroundUrl ?? null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   const length = Array.from(title.trim()).length;
@@ -107,6 +112,15 @@ export function FrameTitleForm({
           onChange={setFont}
           onSave={onSaveFont}
         />
+        <FrameStylePicker
+          value={style}
+          backgroundUrl={backgroundUrl}
+          onChange={(next, url) => {
+            setStyle(next);
+            setBackgroundUrl(url);
+          }}
+          onSave={onSaveStyle}
+        />
       </div>
       <div
         data-testid="frame-title-preview"
@@ -115,7 +129,14 @@ export function FrameTitleForm({
         <PrintPreview
           src={SAMPLE_PHOTO}
           maxWidth="11rem"
-          frame={{ line1: title.trim() || event.name, line2: null, font }}
+          frame={{
+            line1: title.trim() || event.name,
+            line2: null,
+            font,
+            background: style.background,
+            textColor: style.textColor,
+          }}
+          backgroundSrc={style.background === "image" ? backgroundUrl : null}
         />
       </div>
     </form>

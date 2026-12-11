@@ -10,6 +10,9 @@ const nextConfig = {
   // its sources, fonts and icon live in ../print-agent.
   experimental: {
     externalDir: true,
+    // The background image of the prints (SCRUM-85), already brought to
+    // 1200 x 1800 px by the admin's browser: well under this. Vercel takes 4.5 MB.
+    serverActions: { bodySizeLimit: "4mb" },
     serverComponentsExternalPackages: ["sharp", "opentype.js"],
     outputFileTracingRoot: path.join(here, "..", ".."),
     outputFileTracingIncludes: { "/**": ["../print-agent/assets/**"] },

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { guestStatusLabel, type PrintJobStatus } from "@/lib/print/job-status";
-import { frameFontOf, type CropZone, type FrameText } from "@/lib/print/layout";
+import { frameBackgroundOf, frameFontOf, frameTextColorOf, type CropZone, type FrameText } from "@/lib/print/layout";
 
 export interface AlbumItem {
   photoId: string;
@@ -16,6 +16,8 @@ export interface AlbumItem {
   crop: CropZone | null;
   /** The latest print request for this photo, if any. */
   print: AlbumPrint | null;
+  /** The background image the photo was sent with (SCRUM-85), signed; null: none. */
+  backgroundUrl?: string | null;
   /**
    * Its whole page was not made when it was sent (SCRUM-79): to ask again.
    * Photos sent before have no band text recorded and never need one.
@@ -140,7 +142,7 @@ export async function loadAlbum(
     const [photos, prints] = await Promise.all([
       supabase
         .from("photos")
-        .select("id, storage_path, thumb_path, is_published, created_at, crop_x, crop_y, crop_w, crop_h, frame_line1, print_path")
+        .select("id, storage_path, thumb_path, is_published, created_at, crop_x, crop_y, crop_w, crop_h, frame_line1, frame_background, frame_background_path, frame_text_color, print_path")
         .eq("event_id", eventId)
         .eq("guest_id", guestId)
         .is("deleted_at", null)
@@ -181,7 +183,21 @@ export async function loadAlbum(
       }
     }
 
-    const paths = photos.data.map((row) => row.thumb_path ?? row.storage_path);
+    // The paper and colour are the photo's (SCRUM-85), the texts the request's.
+    for (const row of photos.data) {
+      const frame = latest.get(row.id)?.frame;
+      if (frame) {
+        frame.background = frameBackgroundOf(row.frame_background);
+        frame.textColor = frameTextColorOf(row.frame_text_color);
+      }
+    }
+    const backgroundOfRow = (row: { frame_background: string | null; frame_background_path: string | null }) =>
+      row.frame_background === "image" ? row.frame_background_path : null;
+
+    const paths = [
+      ...photos.data.map((row) => row.thumb_path ?? row.storage_path),
+      ...Array.from(new Set(photos.data.flatMap((row) => backgroundOfRow(row) ?? []))),
+    ];
     let urls = new Map<string, string>();
     if (paths.length) {
       const { data } = await supabase.storage
@@ -203,6 +219,7 @@ export async function loadAlbum(
         createdAt: row.created_at,
         crop: cropOf(row),
         print: latest.get(row.id) ?? null,
+        backgroundUrl: urls.get(backgroundOfRow(row) ?? "") ?? null,
         needsPage:
           Boolean(row.frame_line1) &&
           !row.print_path &&

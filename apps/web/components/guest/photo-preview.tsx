@@ -11,7 +11,15 @@ import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { BookmarkIcon, CameraIcon, GalleryIcon, PrinterIcon } from "@/components/ui/icons";
 import { sendPhoto } from "@/lib/guest/send-photo";
-import { BAND, cleanLine, FrameFont, FrameText, stripUnprintable } from "@/lib/print/layout";
+import {
+  BAND,
+  cleanLine,
+  FrameBackground,
+  FrameFont,
+  FrameText,
+  FrameTextColor,
+  stripUnprintable,
+} from "@/lib/print/layout";
 import { unavailableMessages } from "@/lib/print/availability";
 import { printRequestMessages } from "@/lib/print/request-print";
 import { usePrintRequest } from "@/lib/print/use-print-request";
@@ -40,6 +48,10 @@ interface Props {
   frameTitle: string;
   /** The title's font on the print (SCRUM-72); none: Inter. */
   frameFont?: FrameFont;
+  /** The paper and its image, the texts' colour (SCRUM-85); none: white, raspberry. */
+  frameBackground?: FrameBackground;
+  frameBackgroundPath?: string | null;
+  frameTextColor?: FrameTextColor;
   /** Link to the gallery, where the guest finds all their photos (SCRUM-63). */
   galleryHref?: string;
   /** Back to the event home. */
@@ -60,10 +72,28 @@ export function PhotoPreview({
   galleryVisible,
   frameTitle,
   frameFont,
+  frameBackground,
+  frameBackgroundPath,
+  frameTextColor,
   galleryHref,
   onDone,
   onAnother,
 }: Props) {
+  // The event's image, read through the guest's own rights (SCRUM-85). Not
+  // read: the preview shows white paper; the print is made by the server.
+  const [backgroundUrl, setBackgroundUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (frameBackground !== "image" || !frameBackgroundPath) return;
+    let active = true;
+    createClient()
+      .storage.from("photos")
+      .createSignedUrl(frameBackgroundPath, 3600)
+      .then(({ data }) => active && setBackgroundUrl(data?.signedUrl ?? null))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [frameBackground, frameBackgroundPath]);
   const [url, setUrl] = useState<string | null>(null);
   const [stage, setStage] = useState<Stage>("review");
   // Shared by default; the guest can untick it (Germain, 2026-11-11, SCRUM-63).
@@ -84,8 +114,10 @@ export function PhotoPreview({
       line1: tidy(line1) || frameTitle,
       line2: tidy(line2) || null,
       font: frameFont,
+      background: frameBackground,
+      textColor: frameTextColor,
     }),
-    [line1, line2, frameTitle, frameFont]
+    [line1, line2, frameTitle, frameFont, frameBackground, frameTextColor]
   );
   const closeZoom = useCallback(() => setZoomed(false), []);
   const [galleryHint, setGalleryHint] = useState(false);
@@ -246,7 +278,7 @@ export function PhotoPreview({
           </div>
         )}
 
-        {url && <Polaroid src={url} frame={frame} small />}
+        {url && <Polaroid src={url} frame={frame} backgroundSrc={backgroundUrl} small />}
 
         {galleryHref && (
           <div className="flex justify-center">
@@ -305,6 +337,7 @@ export function PhotoPreview({
               src={url}
               fit
               frame={frame}
+              backgroundSrc={backgroundUrl}
               onOpen={() => setZoomed(true)}
               onEditText={editing ? undefined : () => setEditing(true)}
               subtitleHint="Ajoutez votre texte"
@@ -376,7 +409,7 @@ export function PhotoPreview({
           )}
         </div>
       )}
-      {url && zoomed && <PrintZoom src={url} frame={frame} onClose={closeZoom} />}
+      {url && zoomed && <PrintZoom src={url} frame={frame} backgroundSrc={backgroundUrl} onClose={closeZoom} />}
     </Screen>
   );
 }
@@ -417,13 +450,23 @@ function Polaroid({
   frame,
   small = false,
   fit = false,
+  backgroundSrc,
 }: {
   src: string;
   frame: FrameText;
+  backgroundSrc?: string | null;
   small?: boolean;
   fit?: boolean;
 }) {
-  return <PrintPreview src={src} frame={frame} fit={fit} maxWidth={small ? "11rem" : "24rem"} />;
+  return (
+    <PrintPreview
+      src={src}
+      frame={frame}
+      fit={fit}
+      backgroundSrc={backgroundSrc}
+      maxWidth={small ? "11rem" : "24rem"}
+    />
+  );
 }
 
 function SendingView({

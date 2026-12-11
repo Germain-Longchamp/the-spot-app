@@ -6,7 +6,17 @@ import {
   UUID,
   validateEventInput,
 } from "@/lib/admin/events-input";
-import { BAND, cleanLine, FRAME_FONTS, frameFontOf, type FrameFont } from "@/lib/print/layout";
+import {
+  BAND,
+  cleanLine,
+  FRAME_FONTS,
+  frameBackgroundOf,
+  frameFontOf,
+  frameTextColorOf,
+  type FrameBackground,
+  type FrameFont,
+  type FrameTextColor,
+} from "@/lib/print/layout";
 import { hashOperatorToken } from "@/lib/operator/access";
 import { PAGE_SIZE, type EventState, type ListQuery } from "@/lib/admin/list-query";
 import type { EventOverview } from "@/lib/admin/overview";
@@ -41,6 +51,10 @@ export interface AdminEvent {
   frameTitle: string | null;
   /** The title's font on the print (SCRUM-72). */
   frameFont: FrameFont;
+  /** The paper and the texts' colour of the prints (SCRUM-85). */
+  frameStyle: FrameStyle;
+  /** A short-lived link to the background image, for the preview; set by the page. */
+  frameBackgroundUrl?: string | null;
   /** A purge was started but did not finish: it must be started again (SCRUM-35). */
   purging: boolean;
   /** When its data was deleted; only a bare row is left (SCRUM-35). */
@@ -62,12 +76,15 @@ interface EventRow {
   created_at: string;
   frame_title: string | null;
   frame_font: string | null;
+  frame_background: string | null;
+  frame_background_path: string | null;
+  frame_text_color: string | null;
   purge_started_at: string | null;
   purged_at: string | null;
 }
 
 const COLUMNS =
-  "id, name, event_date, status, access_token, short_code, created_at, frame_title, frame_font, purge_started_at, purged_at";
+  "id, name, event_date, status, access_token, short_code, created_at, frame_title, frame_font, frame_background, frame_background_path, frame_text_color, purge_started_at, purged_at";
 
 function toAdminEvent(row: EventRow): AdminEvent {
   return {
@@ -80,6 +97,11 @@ function toAdminEvent(row: EventRow): AdminEvent {
     createdAt: row.created_at,
     frameTitle: row.frame_title,
     frameFont: frameFontOf(row.frame_font),
+    frameStyle: {
+      background: frameBackgroundOf(row.frame_background),
+      backgroundPath: row.frame_background_path,
+      textColor: frameTextColorOf(row.frame_text_color),
+    },
     purging: row.purge_started_at !== null && row.purged_at === null,
     purgedAt: row.purged_at,
   };
@@ -206,6 +228,26 @@ export async function setFrameFont(
   });
   if (error || data?.result !== "applied") return { kind: "error" };
   return { kind: "applied", frameFont: frameFontOf(data.frame_font) };
+}
+
+/** The paper and the texts' colour of an event's prints (SCRUM-85). */
+export interface FrameStyle {
+  background: FrameBackground;
+  /** The last image sent, kept when a plain paper is chosen; null: none yet. */
+  backgroundPath: string | null;
+  textColor: FrameTextColor;
+}
+
+export type FrameStyleResult =
+  | { kind: "applied"; style: FrameStyle; backgroundUrl: string | null }
+  | { kind: "invalid"; message: string }
+  | { kind: "error" };
+
+/** A link to the background image, for the admin's preview (one hour). */
+export async function frameBackgroundUrl(client: SupabaseClient, path: string | null): Promise<string | null> {
+  if (!path) return null;
+  const { data } = await client.storage.from("photos").createSignedUrl(path, 3600);
+  return data?.signedUrl ?? null;
 }
 
 // ── SCRUM-74: the list, one event, its figures ─────────────────────────────

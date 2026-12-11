@@ -6,15 +6,24 @@ import type { PurgeOutcome } from "@/components/admin/event-purge";
 import type { ExportOutcome } from "@/components/admin/photo-export";
 import type { SheetActions } from "@/components/admin/event-sheet";
 import type { CreateOutcome } from "@/components/admin/create-event-form";
-import { stateOf, type AdminEvent, type AdminEventRow, type CreateEventInput } from "@/lib/admin/events";
+import {
+  stateOf,
+  type AdminEvent,
+  type AdminEventRow,
+  type CreateEventInput,
+  type FrameStyle,
+} from "@/lib/admin/events";
 import { validateEventInput } from "@/lib/admin/events-input";
 import type { EventOverview } from "@/lib/admin/overview";
-import { BAND, cleanLine, frameFontOf } from "@/lib/print/layout";
+import { BAND, cleanLine, frameBackgroundOf, frameFontOf, frameTextColorOf } from "@/lib/print/layout";
 
 export const DEMO_ID = "11111111-1111-4111-8111-111111111111";
 
 const KINDS = ["Mariage", "Salon", "Anniversaire", "Soirée", "Séminaire", "Gala"];
 const PLACES = ["Lyon", "Nantes", "Bordeaux", "Lille", "Annecy", "Rennes", "Marseille"];
+
+/** The paper and colour of a new event: as the database's defaults (SCRUM-85). */
+const DEFAULT_STYLE: FrameStyle = { background: "white", backgroundPath: null, textColor: "raspberry" };
 
 function demoEvent(): AdminEvent {
   return {
@@ -27,6 +36,7 @@ function demoEvent(): AdminEvent {
     createdAt: "2026-11-04T10:00:00Z",
     frameTitle: null,
     frameFont: "inter",
+    frameStyle: { ...DEFAULT_STYLE },
     purging: false,
     purgedAt: null,
   };
@@ -50,6 +60,7 @@ function otherEvents(): AdminEvent[] {
       createdAt: `2026-10-${String((n % 28) + 1).padStart(2, "0")}T10:00:00Z`,
       frameTitle: null,
       frameFont: "inter",
+      frameStyle: { ...DEFAULT_STYLE },
       purging: n === 8,
       purgedAt: n === 12 || n === 24 ? "2026-12-01T10:00:00Z" : null,
     };
@@ -110,6 +121,8 @@ interface Modes {
   export: string | null;
   purge: string | null;
   police: string | null;
+  /** ?fond=reseau: the first image does not reach the server (SCRUM-85). */
+  fond: string | null;
   evenement: string | null;
   evenements: string | null;
   chiffres: string | null;
@@ -144,6 +157,7 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
       export: params.get("export"),
       purge: params.get("purge"),
       police: params.get("police"),
+      fond: params.get("fond"),
       evenement: params.get("evenement"),
       evenements: params.get("evenements"),
       chiffres: params.get("chiffres"),
@@ -165,6 +179,8 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
   const [calls, setCalls] = useState(0);
   const [titles, setTitles] = useState<string[]>([]);
   const [fonts, setFonts] = useState<string[]>([]);
+  const [styles, setStyles] = useState<string[]>([]);
+  const imageFailures = useRef(0);
   const [purges, setPurges] = useState(0);
   const [resets, setResets] = useState(0);
 
@@ -192,6 +208,7 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
           createdAt: new Date().toISOString(),
           frameTitle: null,
           frameFont: "inter",
+          frameStyle: { ...DEFAULT_STYLE },
           purging: false,
           purgedAt: null,
         };
@@ -223,6 +240,28 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
           setFonts((list) => [...list, frameFont]);
           update(eventId, { frameFont });
           return { kind: "applied", frameFont };
+        },
+        /** As the server: an image is stored under a new name, then chosen. */
+        async onFrameStyle(eventId, form) {
+          await wait(200);
+          const image = form.get("image");
+          const current = eventsRef.current.find((e) => e.id === eventId);
+          if (!current) return { kind: "error" };
+          let backgroundPath = current.frameStyle.backgroundPath;
+          let url: string | null = null;
+          if (image instanceof Blob && image.size > 0) {
+            if (modes.fond === "reseau" && imageFailures.current++ === 0) return { kind: "error" };
+            backgroundPath = `${eventId}/frame-background/${crypto.randomUUID()}.jpg`;
+            url = URL.createObjectURL(image);
+          }
+          const background = frameBackgroundOf(form.get("background"));
+          if (background === "image" && !backgroundPath) {
+            return { kind: "invalid", message: "Choisissez d'abord une image." };
+          }
+          const style: FrameStyle = { background, backgroundPath, textColor: frameTextColorOf(form.get("textColor")) };
+          setStyles((list) => [...list, `${style.background}:${style.textColor}${url ? ":image" : ""}`]);
+          update(eventId, { frameStyle: style, frameBackgroundUrl: url ?? current.frameBackgroundUrl ?? null });
+          return { kind: "applied", style, backgroundUrl: url ?? current.frameBackgroundUrl ?? null };
         },
         /** ?export=empty | denied | missing (the 2nd file is gone from Storage). */
         async onExport(): Promise<ExportOutcome> {
@@ -274,6 +313,7 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
       <p data-testid="reset-calls" className="sr-only">{resets}</p>
       <p data-testid="frame-title-calls" className="sr-only">{titles.join("|")}</p>
       <p data-testid="frame-font-calls" className="sr-only">{fonts.join("|")}</p>
+      <p data-testid="frame-style-calls" className="sr-only">{styles.join("|")}</p>
       <AdminShell base="/dev/admin" email="equipe@example.com" onSignOut={() => undefined}>
         {children}
       </AdminShell>

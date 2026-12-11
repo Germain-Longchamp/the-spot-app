@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { DENIED, FAILED } from "@/components/admin/create-event-form";
 import { EventPurge, reportText, type PurgeOutcome } from "@/components/admin/event-purge";
 import type { FrameFontOutcome } from "@/components/admin/frame-font-picker";
+import type { FrameStyleOutcome } from "@/components/admin/frame-style-picker";
 import { FrameTitleForm, type FrameTitleOutcome } from "@/components/admin/frame-title-form";
 import { EVENT_TABS, eventHref, freshLinkKey, LIST_VIEW_KEY, type EventTab } from "@/components/admin/nav";
 import { OperatorLink, type ResetOutcome } from "@/components/admin/operator-link";
@@ -29,6 +30,7 @@ export interface SheetActions {
   onReset: (eventId: string) => Promise<ResetOutcome>;
   onFrameTitle: (eventId: string, title: string) => Promise<FrameTitleOutcome>;
   onFrameFont: (eventId: string, font: string) => Promise<FrameFontOutcome>;
+  onFrameStyle: (eventId: string, form: FormData) => Promise<FrameStyleOutcome>;
   onExport: (eventId: string) => Promise<ExportOutcome>;
   onPurge: (eventId: string, confirmName: string) => Promise<PurgeOutcome>;
 }
@@ -129,6 +131,7 @@ export function EventSheet({
                 event={event}
                 onSave={(title) => refreshing(() => actions.onFrameTitle(event.id, title))()}
                 onSaveFont={(font) => refreshing(() => actions.onFrameFont(event.id, font))()}
+                onSaveStyle={(form) => refreshing(() => actions.onFrameStyle(event.id, form))()}
               />
             )}
             {tab === "donnees" && (

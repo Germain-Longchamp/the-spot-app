@@ -168,19 +168,19 @@ test.describe("base de données", () => {
     await setTitle(admin, f.eventId, "Après");
     const first = await db.service<Record<string, unknown>>("claim_print_job", f.eventId, "agent-test");
     expect(first.job_id).toBe(before);
-    expect(first.frame).toEqual({ line1: "Avant", line2: null, font: "inter" });
+    expect(first.frame).toMatchObject({ line1: "Avant", line2: null, font: "inter" });
     await db.service("transition_print_job", before, "DONE", "agent", 1, "agent-test", null);
 
     const after = await claim(f.eventId, f.userId, await db.seedPhoto(f.eventId, f.guestId));
     const second = await db.service<Record<string, unknown>>("claim_print_job", f.eventId, "agent-test");
     expect(second.job_id).toBe(after);
-    expect(second.frame).toEqual({ line1: "Après", line2: null, font: "inter" });
+    expect(second.frame).toMatchObject({ line1: "Après", line2: null, font: "inter" });
     await db.service("transition_print_job", after, "DONE", "agent", 1, "agent-test", null);
 
     // A new print of the first photo keeps its page's text (SCRUM-79).
     await claim(f.eventId, f.userId, photo);
     const again = await db.service<Record<string, unknown>>("claim_print_job", f.eventId, "agent-test");
-    expect(again.frame).toEqual({ line1: "Avant", line2: null, font: "inter" });
+    expect(again.frame).toMatchObject({ line1: "Avant", line2: null, font: "inter" });
   });
 
   test("tirage demandé avant cette version : le texte du moment", async () => {
@@ -190,7 +190,7 @@ test.describe("base de données", () => {
     await setTitle(await adminUser(), f.eventId, "Camille & Hugo");
 
     const claimed = await db.service<Record<string, unknown>>("claim_print_job", f.eventId, "agent-test");
-    expect(claimed.frame).toEqual({ line1: "Camille & Hugo", line2: null, font: "inter" });
+    expect(claimed.frame).toMatchObject({ line1: "Camille & Hugo", line2: null, font: "inter" });
   });
 });
 

@@ -49,7 +49,7 @@ test.describe("base de données", () => {
 
     await db.admin.query("update public.print_jobs set authorized_at = now() where id = $1", [answer.job_id]);
     const claimed = await db.service<Record<string, unknown>>("claim_print_job", f.eventId, "agent-test");
-    expect(claimed.frame).toEqual({ line1: "Tonton Michel en feu", line2: "14 juin 2027", font: "inter" });
+    expect(claimed.frame).toMatchObject({ line1: "Tonton Michel en feu", line2: "14 juin 2027", font: "inter" });
   });
 
   /**
