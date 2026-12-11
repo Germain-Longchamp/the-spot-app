@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { env } from "@/lib/env";
 import { targetSize, THUMB_SIDE_PX } from "@/lib/guest/photo-size";
+import type { AmbianceId } from "@/lib/print/ambiances";
 import { centerCrop } from "@/lib/print/layout";
 import { makeMyPhotoPage } from "@/app/e/[token]/actions";
 
@@ -87,6 +88,8 @@ interface SendOptions {
   published: boolean;
   /** The band's texts (SCRUM-79): kept with the photo, printed or not. */
   frame: { line1: string; line2: string };
+  /** The ambiance chosen by the guest (SCRUM-88); none: the event's. Checked by the server. */
+  ambiance?: AmbianceId | null;
   onProgress: (ratio: number) => void;
   /** Tells the guest a retry is under way, when the network struggles. */
   onRetry?: () => void;
@@ -161,6 +164,8 @@ export async function sendPhoto(options: SendOptions): Promise<SendResult> {
         ...cropParams(size.width, size.height),
         p_frame_line1: options.frame.line1,
         p_frame_line2: options.frame.line2,
+        // Sent only when chosen: servers before SCRUM-88 know the call without it.
+        ...(options.ambiance ? { p_frame_ambiance: options.ambiance } : {}),
       });
       if (error) continue;
       if (registered?.result === "event_closed") return "event_closed";

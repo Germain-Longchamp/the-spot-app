@@ -132,6 +132,14 @@ Réglés par événement dans `/admin`, onglet **Tirage** : fond **Blanc** (par 
 
 Droits : seul le serveur (clé de service, après la session admin) écrit l'image ; les invités de l'événement peuvent la lire (aperçu « Votre photo »), personne d'autre. L'agent la télécharge avec le job (`claim_print_job` renvoie `background`, `background_path`, `text_color`) et la garde en mémoire tant que le chemin ne change pas. Image illisible ou absente : fond blanc, l'impression n'est jamais bloquée. Un agent plus ancien ignore ces champs et imprime sur fond blanc.
 
+## Ambiances (SCRUM-88)
+
+Une **ambiance** est un style tout prêt : un fond, une couleur de texte, une police (décision de Germain du 2026-12-11, plutôt que trois réglages à composer). Bibliothèque : **Classique** (blanc, framboise, Inter), **Crème** (crème, framboise, Inter), **Solaire** (Dancing Script), **Aube** (Abril Fatface), **Crépuscule** (Dancing Script), **Riviera** (Inter), **Sauge** (texte encre, Courier Prime), **Nuit d'été** (Abril Fatface), **Cerise** (Dancing Script) — texte blanc pour les solaires sauf Sauge — et **Personnalisée** (l'image de l'événement, sa couleur, Inter ; seulement si l'admin a envoyé une image). La liste est dans `apps/web/lib/print/ambiances.ts` et dans la table `public.ambiances` (un test vérifie qu'elles sont identiques ; lisible par tous, écrite seulement par une migration).
+
+Un événement a une ambiance par défaut (`events.frame_ambiance`, vide = son propre style, comme avant) et une liste d'ambiances proposées aux invités (`events.offered_ambiances`), réglées dans l'admin (SCRUM-90). Le téléphone envoie l'ambiance choisie (`register_photo`, 13ᵉ argument `p_frame_ambiance`) ; le déclencheur de la photo n'accepte que l'ambiance par défaut ou une ambiance proposée, sinon il prend l'ambiance par défaut. Il **remplit les colonnes de style de la photo** (fond, chemin de l'image, couleur, police) à partir de l'ambiance : l'agent et la page entière les lisent comme pour SCRUM-85, sans rien changer. La photo garde aussi `frame_ambiance`.
+
+**Images.** Gabarit 1200 × 1800 px. Elles sont rangées dans le dépôt (`apps/web/public/ambiances/<id>.jpg`, avec une copie légère 400 × 600 `<id>-apercu.jpg` pour l'aperçu sur téléphone) et dans Storage (`photos/ambiances/<id>.jpg`) pour le tirage et la page : l'agent les télécharge et les garde en mémoire comme l'image d'un événement, **aucune mise à jour de l'agent n'est nécessaire**. Après l'ajout ou le changement d'une image : `cd apps/print-agent && npm run upload-ambiances` (avec le `.env` de l'agent ; remplace les fichiers déjà là).
+
 ## Imprimante réelle (SCRUM-26)
 
 Testée le 2026-12-07 sur le Mac de Germain (macOS 14.8) : **DNP DS620** en **USB direct**, pilote DNP **5.2.7** (macOS 11 à 15, dnpphoto.eu). Nom CUPS : `Dai_Nippon_Printing_DP_DS620`.
