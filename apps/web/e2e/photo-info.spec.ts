@@ -112,9 +112,14 @@ test("stockage bloqué : le message revient, rien ne casse", async ({ page }) =>
     Object.defineProperty(window.Storage.prototype, "setItem", { value: blocked });
   });
   await mockGuestBackend(page);
+  // Without storage the first-opening intro comes back too (SCRUM-82): it
+  // never blocks the way in.
+  const skipIntro = () => page.getByTestId("event-intro").getByRole("button", { name: "Passer" }).click();
   await page.goto(URL);
+  await skipIntro();
   await expect(page.getByTestId("photo-info")).toBeVisible();
   await page.reload();
+  await skipIntro();
   await expect(page.getByTestId("photo-info")).toBeVisible();
   await expect(page.getByRole("button", { name: "Prendre une photo" })).toBeEnabled();
 });

@@ -9,6 +9,8 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      // Phones with little height (320 x 568): tighter layouts.
+      screens: { short: { raw: "(max-height: 640px)" } },
       fontFamily: {
         sans: ["var(--font-inter)", "system-ui", "sans-serif"],
       },
@@ -54,6 +56,23 @@ const config: Config = {
           "0%, 100%": { transform: "scale(1)" },
           "50%": { transform: "scale(1.08)" },
         },
+        // First opening (SCRUM-82): the logo pops in the middle, then rises.
+        "intro-logo": {
+          "0%": { opacity: "0", transform: "translateY(var(--intro-drop)) scale(0.7)" },
+          "18%": { opacity: "1", transform: "translateY(var(--intro-drop)) scale(1.3)" },
+          "28%, 55%": { opacity: "1", transform: "translateY(var(--intro-drop)) scale(1.2)" },
+          "85%, 100%": { opacity: "1", transform: "translateY(0) scale(1)" },
+        },
+        "intro-rise": {
+          from: { opacity: "0", transform: "translateY(24px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        "intro-print": {
+          "0%": { opacity: "0", transform: "translateY(-18px) rotate(0)" },
+          "30%": { opacity: "1" },
+          "100%": { opacity: "1", transform: "translateY(34px) rotate(-6deg)" },
+        },
+        "fade-in": { from: { opacity: "0" }, to: { opacity: "1" } },
       },
       animation: {
         "screen-in": "screen-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both",
@@ -62,6 +81,10 @@ const config: Config = {
         flash: "flash 280ms ease-out forwards",
         "soft-pulse": "soft-pulse 1.6s ease-in-out infinite",
         breathe: "breathe 1.6s ease-in-out infinite",
+        "intro-logo": "intro-logo 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) both",
+        "intro-rise": "intro-rise 550ms cubic-bezier(0.2, 0.8, 0.2, 1) both",
+        "intro-print": "intro-print 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both",
+        "fade-in": "fade-in 400ms ease-out both",
       },
     },
   },

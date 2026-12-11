@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { EventIntro } from "@/components/guest/event-intro";
 import { GuestFlow } from "@/components/guest/guest-flow";
 import { Button } from "@/components/ui/button";
 import { LoadingScreen } from "@/components/ui/loading-screen";
 import { Logo } from "@/components/ui/logo";
 import { EntryOutcome, enterEvent, GuestEvent } from "@/lib/guest/enter-event";
+import { shouldShowIntro } from "@/lib/guest/intro";
 import { createClient } from "@/lib/supabase/client";
 
 const messages = {
@@ -44,11 +46,23 @@ interface Props {
 /** Enters the event from its link, then hands over to the screen asked for. */
 export function GuestApp({ token, children }: Props) {
   const [entry, setEntry] = useState<EntryOutcome | null>(null);
+  // First opening of the event home on this phone (SCRUM-82).
+  const [intro, setIntro] = useState(false);
 
+  // Decided once per event: a second entry (retry, dev double run) must not
+  // hide an intro that has just marked itself as seen.
+  const introFor = useRef(new Map<string, boolean>());
+  const ownScreen = Boolean(children);
   const enter = useCallback(async () => {
     setEntry(null);
-    setEntry(await enterEvent(createClient(), token));
-  }, [token]);
+    const outcome = await enterEvent(createClient(), token);
+    if (!ownScreen && outcome.kind === "joined") {
+      const id = outcome.event.id;
+      if (!introFor.current.has(id)) introFor.current.set(id, shouldShowIntro(id));
+      setIntro(introFor.current.get(id)!);
+    }
+    setEntry(outcome);
+  }, [token, ownScreen]);
 
   useEffect(() => {
     enter();
@@ -67,5 +81,12 @@ export function GuestApp({ token, children }: Props) {
   if (entry.kind !== "joined") return <Message>{messages[entry.kind]}</Message>;
 
   if (children) return <>{children(entry.event, entry.guestId)}</>;
+  if (intro) {
+    const done = () => {
+      introFor.current.set(entry.event.id, false);
+      setIntro(false);
+    };
+    return <EventIntro event={entry.event} onDone={done} />;
+  }
   return <GuestFlow event={entry.event} guestId={entry.guestId} token={token} />;
 }
