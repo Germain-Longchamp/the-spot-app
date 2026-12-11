@@ -506,8 +506,7 @@ test.describe("côté invité", () => {
     await page.getByRole("button", { name: "Prendre une photo" }).waitFor();
     await takePhoto(page, await stripes(800, 1000, [[200, 120, 90]]));
     await expect(page.getByTestId("print-page").first()).toHaveAttribute("data-background", "white");
-    expect(await page.getByTestId("print-line1").first().evaluate((el) => getComputedStyle(el).color)).toBe(
-      "rgb(173, 53, 78)"
-    );
+    // Retried: the preview may still be redrawn when the page settles.
+    await expect(page.getByTestId("print-line1").first()).toHaveCSS("color", "rgb(173, 53, 78)");
   });
 });
