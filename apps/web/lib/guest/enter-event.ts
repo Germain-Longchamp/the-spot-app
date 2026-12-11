@@ -28,6 +28,8 @@ export interface GuestEvent {
   frameTextColor: FrameTextColor;
   /** The guests may choose a filter on « Votre photo » (SCRUM-86). */
   photoFilters: boolean;
+  /** The guests write only the second line; the title is the organiser's (SCRUM-87). */
+  frameTitleLocked: boolean;
 }
 
 export type EntryOutcome =
@@ -85,6 +87,8 @@ export async function enterEvent(
         frameTextColor: frameTextColorOf(data.event.frame_text_color),
         // Absent from servers before SCRUM-86: on, as the default.
         photoFilters: data.event.photo_filters !== false,
+        // Absent from servers before SCRUM-87: editable, as before.
+        frameTitleLocked: data.event.frame_title_locked === true,
       },
     };
   } catch {

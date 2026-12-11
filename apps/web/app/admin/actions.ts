@@ -12,7 +12,13 @@ import {
   setFrameTitle,
 } from "@/lib/admin/events";
 import { ExportResult, prepareExport } from "@/lib/admin/export";
-import { setPhotoFilters, type FrameStyleResult, type PhotoFiltersResult } from "@/lib/admin/events";
+import {
+  setFrameTitleLock,
+  setPhotoFilters,
+  type FrameStyleResult,
+  type FrameTitleLockResult,
+  type PhotoFiltersResult,
+} from "@/lib/admin/events";
 import { setFrameStyle } from "@/lib/admin/frame-style";
 import { PurgeResult, purgeEvent } from "@/lib/admin/purge";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -60,6 +66,16 @@ export async function setPhotoFiltersAction(
   const session = await adminSession();
   if (session.kind !== "admin") return { kind: "denied" };
   return setPhotoFilters(createAdminClient(), session.user.id, eventId, enabled);
+}
+
+/** The title locked for the guests, or not (SCRUM-87). */
+export async function setFrameTitleLockAction(
+  eventId: string,
+  locked: boolean,
+): Promise<FrameTitleLockResult | { kind: "denied" }> {
+  const session = await adminSession();
+  if (session.kind !== "admin") return { kind: "denied" };
+  return setFrameTitleLock(createAdminClient(), session.user.id, eventId, locked);
 }
 
 /**

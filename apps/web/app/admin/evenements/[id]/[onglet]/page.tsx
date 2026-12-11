@@ -6,6 +6,7 @@ import {
   setFrameFontAction,
   setFrameStyleAction,
   setPhotoFiltersAction,
+  setFrameTitleLockAction,
   setFrameTitleAction,
 } from "@/app/admin/actions";
 import { EventNotFound } from "@/components/admin/event-not-found";
@@ -26,6 +27,7 @@ const actions = {
   onFrameFont: setFrameFontAction,
   onFrameStyle: setFrameStyleAction,
   onPhotoFilters: setPhotoFiltersAction,
+  onFrameTitleLock: setFrameTitleLockAction,
   onExport: exportPhotosAction,
   onPurge: purgeEventAction,
 };
