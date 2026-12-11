@@ -18,7 +18,7 @@ import {
   type FrameTextColor,
 } from "@/lib/print/layout";
 import { hashOperatorToken } from "@/lib/operator/access";
-import { AMBIANCE_IDS, ambianceOf, type AmbianceId } from "@/lib/print/ambiances";
+import { ambianceList, ambianceOf, type AmbianceId } from "@/lib/print/ambiances";
 import { PAGE_SIZE, type EventState, type ListQuery } from "@/lib/admin/list-query";
 import type { EventOverview } from "@/lib/admin/overview";
 
@@ -264,12 +264,6 @@ export async function setPhotoFilters(
   });
   if (error || data?.result !== "applied") return { kind: "error" };
   return { kind: "applied", photoFilters: data.photo_filters === true };
-}
-
-/** Known ambiances only, in the library's order, without repeats. */
-export function ambianceList(value: unknown): AmbianceId[] {
-  if (!Array.isArray(value)) return [];
-  return AMBIANCE_IDS.filter((id) => value.includes(id));
 }
 
 export type FrameAmbianceResult = { kind: "applied"; frameAmbiance: AmbianceId } | { kind: "error" };

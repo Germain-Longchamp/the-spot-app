@@ -83,6 +83,8 @@ export function GuestFlow({ event, guestId, token }: Props) {
           frameTextColor={event.frameTextColor}
           photoFilters={event.photoFilters}
           frameTitleLocked={event.frameTitleLocked}
+          frameAmbiance={event.frameAmbiance}
+          offeredAmbiances={event.offeredAmbiances}
           galleryHref={galleryHref}
           onDone={home}
           onAnother={() => setScreen({ name: "camera" })}

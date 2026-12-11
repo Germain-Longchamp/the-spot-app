@@ -176,19 +176,24 @@ function useWidth() {
   return [ref, width] as const;
 }
 
+/** The pencil's name; « Personnaliser le tirage » once it opens the ambiances too (SCRUM-89). */
+const EDIT_LABEL = "Modifier le texte du tirage";
+
 function Pen({
   onClick,
   style,
+  label = EDIT_LABEL,
 }: {
   onClick: () => void;
   style: React.CSSProperties;
+  label?: string;
 }) {
   return (
     <button
       type="button"
       data-testid="frame-text-edit"
       onClick={onClick}
-      aria-label="Modifier le texte du tirage"
+      aria-label={label}
       // 28 px drawn, 44 px to touch.
       className="group absolute z-10 flex items-center justify-center"
       style={{ width: PEN_TOUCH_PX, height: PEN_TOUCH_PX, ...style }}
@@ -214,10 +219,12 @@ function Band({
   frame,
   hint,
   onEditText,
+  editLabel,
 }: {
   frame: FrameText;
   hint?: string;
   onEditText?: () => void;
+  editLabel?: string;
 }) {
   const all = useBandLines(frame);
   const [ref, widthPx] = useWidth();
@@ -279,6 +286,7 @@ function Band({
             <div key={i} className="relative">
               {text}
               <Pen
+                label={editLabel}
                 onClick={onEditText!}
                 style={{
                   left: `calc(${cqw(titleMm)} + max(${cqw(PEN_GAP_MM)}, ${PEN_MIN_GAP_PX}px) - ${PEN_PAD_PX}px)`,
@@ -308,6 +316,7 @@ function Band({
       </div>
       {onEditText && !afterTitle && (
         <Pen
+          label={editLabel}
           onClick={onEditText}
           style={{ right: 8 - PEN_PAD_PX, bottom: `calc(100% + ${8 - PEN_PAD_PX}px)` }}
         />
@@ -350,6 +359,7 @@ export function PrintPreview({
   frame,
   crop,
   onEditText,
+  editLabel,
   subtitleHint,
   backgroundSrc,
 }: {
@@ -363,6 +373,8 @@ export function PrintPreview({
   /** The stored zone (SCRUM-69); without one, the middle of the photo. */
   crop?: CropZone | null;
   onEditText?: () => void;
+  /** The pencil's name for screen readers. */
+  editLabel?: string;
   /** Shown in place of an empty line 2, on screen only (SCRUM-83). */
   subtitleHint?: string;
   /** The event's background image (SCRUM-85), when the frame asks for one. */
@@ -440,7 +452,7 @@ export function PrintPreview({
               height: cqw(PHOTO_LOGO.sizeMm),
             }}
           />
-          <Band frame={frame} hint={subtitleHint} onEditText={onEditText} />
+          <Band frame={frame} hint={subtitleHint} onEditText={onEditText} editLabel={editLabel} />
         </>
       )}
       {onEditText && (
@@ -471,6 +483,7 @@ export function PrintPreview({
           {/* Without texts, the pencil stays on the photo, just above the band. */}
           {!frame && (
             <Pen
+              label={editLabel}
               onClick={onEditText}
               style={{
                 right: `calc(${100 - layout.photo.left - layout.photo.width}% + ${8 - PEN_PAD_PX}px)`,

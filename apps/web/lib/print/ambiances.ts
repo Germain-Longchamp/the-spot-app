@@ -65,3 +65,9 @@ export function ambianceLook(
     backgroundSrc: ambiancePreviewSrc(id),
   };
 }
+
+/** Known ambiances only, in the library's order, without repeats. */
+export function ambianceList(value: unknown): AmbianceId[] {
+  if (!Array.isArray(value)) return [];
+  return AMBIANCE_IDS.filter((id) => value.includes(id));
+}

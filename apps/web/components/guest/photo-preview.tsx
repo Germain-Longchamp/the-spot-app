@@ -9,7 +9,9 @@ import { PrintZoom } from "@/components/guest/print-zoom";
 import { PrinterStatus } from "@/components/printer-status";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
+import { AmbianceSwatch } from "@/components/ui/ambiance-swatch";
 import { BookmarkIcon, CameraIcon, GalleryIcon, LockIcon, PrinterIcon } from "@/components/ui/icons";
+import { AMBIANCES, ambianceLook, type AmbianceId } from "@/lib/print/ambiances";
 import { sendPhoto } from "@/lib/guest/send-photo";
 import { PhotoFilters } from "@/components/guest/photo-filters";
 import { filterPhoto, type PhotoFilter } from "@/lib/guest/photo-filters";
@@ -40,6 +42,8 @@ const tidy = (text: string) => cleanLine(text, BAND.line1);
 /** Long enough to read two short lines. */
 const GALLERY_HINT_MS = 4000;
 
+const NO_AMBIANCES: AmbianceId[] = [];
+
 interface Props {
   photo: Blob;
   eventId: string;
@@ -58,6 +62,9 @@ interface Props {
   photoFilters?: boolean;
   /** The title is the organiser's: the guest writes only line 2 (SCRUM-87). */
   frameTitleLocked?: boolean;
+  /** The event's default ambiance and the others offered (SCRUM-89); none: the event's own style. */
+  frameAmbiance?: AmbianceId | null;
+  offeredAmbiances?: AmbianceId[];
   /** Link to the gallery, where the guest finds all their photos (SCRUM-63). */
   galleryHref?: string;
   /** Back to the event home. */
@@ -83,6 +90,8 @@ export function PhotoPreview({
   frameTextColor,
   photoFilters = true,
   frameTitleLocked = false,
+  frameAmbiance = null,
+  offeredAmbiances = NO_AMBIANCES,
   galleryHref,
   onDone,
   onAnother,
@@ -91,7 +100,8 @@ export function PhotoPreview({
   // read: the preview shows white paper; the print is made by the server.
   const [backgroundUrl, setBackgroundUrl] = useState<string | null>(null);
   useEffect(() => {
-    if (frameBackground !== "image" || !frameBackgroundPath) return;
+    // Also for « Personnalisée », default or offered (SCRUM-89).
+    if (!frameBackgroundPath) return;
     let active = true;
     createClient()
       .storage.from("photos")
@@ -101,7 +111,7 @@ export function PhotoPreview({
     return () => {
       active = false;
     };
-  }, [frameBackground, frameBackgroundPath]);
+  }, [frameBackgroundPath]);
   const [url, setUrl] = useState<string | null>(null);
   const [stage, setStage] = useState<Stage>("review");
   // Shared by default; the guest can untick it (Germain, 2026-11-11, SCRUM-63).
@@ -119,15 +129,49 @@ export function PhotoPreview({
   const line1 = frameTitleLocked ? frameTitle : ownLine1;
   const [line2, setLine2] = useState("");
   const [editing, setEditing] = useState(false);
+  // The ambiances the guest may choose (SCRUM-89): the default one first, then
+  // those offered; « Personnalisée » only with its image. One alone: no choice.
+  const ambiances = useMemo<AmbianceId[]>(
+    () =>
+      frameAmbiance
+        ? [
+            frameAmbiance,
+            ...offeredAmbiances.filter(
+              (id) => id !== frameAmbiance && (id !== "personnalisee" || Boolean(frameBackgroundPath))
+            ),
+          ]
+        : [],
+    [frameAmbiance, offeredAmbiances, frameBackgroundPath]
+  );
+  const [chosenAmbiance, setAmbiance] = useState<AmbianceId | null>(null);
+  const ambiance = chosenAmbiance ?? frameAmbiance;
+  const custom = useMemo(
+    () => ({ textColor: frameTextColor ?? ("raspberry" as const), imageUrl: backgroundUrl }),
+    [frameTextColor, backgroundUrl]
+  );
+  // The print as it will come out: the ambiance's light paper, colour and
+  // font; an event without ambiance: its own style (SCRUM-85).
+  const look = useMemo(
+    () =>
+      ambiance
+        ? ambianceLook(ambiance, custom)
+        : {
+            background: frameBackground,
+            textColor: frameTextColor,
+            font: frameFont,
+            backgroundSrc: frameBackground === "image" ? backgroundUrl : null,
+          },
+    [ambiance, custom, frameBackground, frameTextColor, frameFont, backgroundUrl]
+  );
   const frame = useMemo<FrameText>(
     () => ({
       line1: tidy(line1) || frameTitle,
       line2: tidy(line2) || null,
-      font: frameFont,
-      background: frameBackground,
-      textColor: frameTextColor,
+      font: look.font,
+      background: look.background,
+      textColor: look.textColor,
     }),
-    [line1, line2, frameTitle, frameFont, frameBackground, frameTextColor]
+    [line1, line2, frameTitle, look]
   );
   const closeZoom = useCallback(() => setZoomed(false), []);
   const [galleryHint, setGalleryHint] = useState(false);
@@ -204,6 +248,8 @@ export function PhotoPreview({
         guestId,
         published: galleryEnabled && published,
         frame: { line1: tidy(line1), line2: tidy(line2) },
+        // Only a choice of the guest; otherwise the server takes the default.
+        ambiance: chosenAmbiance,
         onProgress: setProgress,
         onRetry: () => setRetrying(true),
       });
@@ -317,7 +363,7 @@ export function PhotoPreview({
           </div>
         )}
 
-        {url && <Polaroid src={url} frame={frame} backgroundSrc={backgroundUrl} small />}
+        {url && <Polaroid src={url} frame={frame} backgroundSrc={look.backgroundSrc} small />}
 
         {galleryHref && (
           <div className="flex justify-center">
@@ -356,6 +402,10 @@ export function PhotoPreview({
             line2={line2}
             placeholder={frameTitle}
             titleLocked={frameTitleLocked}
+            ambiances={ambiances}
+            ambiance={ambiance}
+            custom={custom}
+            onAmbiance={setAmbiance}
             onLine1={setLine1}
             onLine2={setLine2}
             onDone={() => setEditing(false)}
@@ -377,9 +427,10 @@ export function PhotoPreview({
               src={url}
               fit
               frame={frame}
-              backgroundSrc={backgroundUrl}
+              backgroundSrc={look.backgroundSrc}
               onOpen={() => setZoomed(true)}
               onEditText={editing ? undefined : () => setEditing(true)}
+              editLabel={ambiances.length > 1 ? "Personnaliser le tirage" : undefined}
               subtitleHint="Ajoutez votre texte"
             />
           </div>
@@ -458,7 +509,7 @@ export function PhotoPreview({
           )}
         </div>
       )}
-      {url && zoomed && <PrintZoom src={url} frame={frame} backgroundSrc={backgroundUrl} onClose={closeZoom} />}
+      {url && zoomed && <PrintZoom src={url} frame={frame} backgroundSrc={look.backgroundSrc} onClose={closeZoom} />}
     </Screen>
   );
 }
@@ -602,6 +653,10 @@ function FrameTextEditor({
   line2,
   placeholder,
   titleLocked,
+  ambiances,
+  ambiance,
+  custom,
+  onAmbiance,
   onLine1,
   onLine2,
   onDone,
@@ -610,10 +665,17 @@ function FrameTextEditor({
   line2: string;
   placeholder: string;
   titleLocked: boolean;
+  ambiances: AmbianceId[];
+  ambiance: AmbianceId | null;
+  custom: { textColor: FrameTextColor; imageUrl: string | null };
+  onAmbiance: (id: AmbianceId) => void;
   onLine1: (value: string) => void;
   onLine2: (value: string) => void;
   onDone: () => void;
 }) {
+  // « Texte » and « Ambiance » (SCRUM-89); the text alone with one ambiance.
+  const [tab, setTab] = useState<"text" | "ambiance">("text");
+  const tabs = ambiances.length > 1;
   const field = (
     label: string,
     value: string,
@@ -644,8 +706,13 @@ function FrameTextEditor({
     </label>
   );
 
-  return (
-    <div className="flex flex-col gap-3" data-testid="frame-text-editor">
+  const text = (
+    <div
+      role={tabs ? "tabpanel" : undefined}
+      id={tabs ? "frame-tab-panel" : undefined}
+      aria-labelledby={tabs ? "frame-tab-text" : undefined}
+      className="flex flex-col gap-3"
+    >
       <p className="text-sm text-muted">
         Il vous aidera aussi à reconnaître votre tirage à l&apos;imprimante.
       </p>
@@ -663,6 +730,68 @@ function FrameTextEditor({
         field("Votre petit mot", line1, onLine1, placeholder, true)
       )}
       {field("Deuxième ligne (facultative)", line2, onLine2, "Par exemple une date", titleLocked)}
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-3" data-testid="frame-text-editor">
+      {tabs && (
+        <div
+          role="tablist"
+          aria-label="Personnaliser le tirage"
+          className="grid grid-cols-2 gap-1 rounded-full bg-divider/70 p-1"
+        >
+          {(
+            [
+              ["text", "Texte"],
+              ["ambiance", "Ambiance"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`frame-tab-${id}`}
+              aria-selected={tab === id}
+              aria-controls="frame-tab-panel"
+              onClick={() => setTab(id)}
+              className={`min-h-11 rounded-full text-sm font-semibold transition-colors ${
+                tab === id ? "bg-surface text-foreground shadow-sm" : "text-muted"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {tabs && tab === "ambiance" ? (
+        <div
+          role="tabpanel"
+          id="frame-tab-panel"
+          aria-labelledby="frame-tab-ambiance"
+          data-testid="ambiance-row"
+          // Sideways on a narrow screen, never the page.
+          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
+        >
+          {ambiances.map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={id === ambiance}
+              data-testid={`ambiance-${id}`}
+              onClick={() => onAmbiance(id)}
+              className={`flex w-[60px] shrink-0 flex-col items-center gap-1 rounded-xl border-2 p-1 text-xs font-semibold ${
+                id === ambiance ? "border-accent text-foreground" : "border-transparent text-muted"
+              }`}
+            >
+              <AmbianceSwatch id={id} custom={custom} />
+              <span className="w-full truncate text-center">{AMBIANCES[id].label}</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        text
+      )}
       <Button variant="secondary" onClick={onDone}>
         C&apos;est bon
       </Button>
