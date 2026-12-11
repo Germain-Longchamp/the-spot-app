@@ -307,6 +307,7 @@ export function PhotoPreview({
               frame={frame}
               onOpen={() => setZoomed(true)}
               onEditText={editing ? undefined : () => setEditing(true)}
+              subtitleHint="Ajoutez votre texte"
             />
           </div>
 
