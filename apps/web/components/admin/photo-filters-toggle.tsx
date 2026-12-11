@@ -9,9 +9,11 @@ export type PhotoFiltersOutcome = PhotoFiltersResult | { kind: "denied" };
 export function PhotoFiltersToggle({
   initial,
   onSave,
+  onApplied,
 }: {
   initial: boolean;
   onSave: (enabled: boolean) => Promise<PhotoFiltersOutcome>;
+  onApplied?: (enabled: boolean) => void;
 }) {
   return (
     <SettingSwitch
@@ -19,9 +21,7 @@ export function PhotoFiltersToggle({
       hint="Noir & blanc, sépia, chaleureux, vintage, ciné, sur « Votre photo »."
       testId="photo-filters-toggle"
       initial={initial}
-      savedText={(on) =>
-        on ? "Enregistré : les invités peuvent choisir un filtre." : "Enregistré : pas de filtre proposé aux invités."
-      }
+      onApplied={onApplied}
       onSave={async (enabled) => {
         const outcome = await onSave(enabled);
         return outcome.kind === "applied" ? { kind: "applied", value: outcome.photoFilters } : outcome;

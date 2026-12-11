@@ -239,11 +239,13 @@ test.describe("écran de l'admin", () => {
     await page.goto(`${DEV}/evenements/11111111-1111-4111-8111-111111111111/tirage`);
     const form = page.getByRole("form", { name: "Texte du cadre" });
     const input = form.getByRole("textbox");
-    const line = form.getByTestId("frame-title-preview").getByTestId("print-line1");
+    const preview = page.getByTestId("frame-title-preview");
+    const line = preview.getByTestId("print-line1");
+    const saved = page.getByTestId("section-text-saved");
 
     // Empty: the preview shows the event's name, as the prints will.
     await expect(input).toHaveAttribute("placeholder", "Salon démo");
-    const sheet = (await form.getByTestId("print-page").boundingBox())!;
+    const sheet = (await preview.getByTestId("print-page").boundingBox())!;
     expect(sheet.width).toBeGreaterThan(150);
     expect(sheet.width / sheet.height).toBeCloseTo(2 / 3, 2);
     await expect(line).toHaveText("Salon démo");
@@ -252,15 +254,13 @@ test.describe("écran de l'admin", () => {
     await expect(line).toHaveText("Camille & Hugo");
     await expect(form.getByTestId("frame-title-count")).toHaveText("14/30");
     await form.getByRole("button", { name: "Enregistrer le texte" }).click();
-    await expect(form.getByRole("status")).toHaveText(
-      "Texte enregistré : il sera sur les prochains tirages."
-    );
+    await expect(saved).toHaveText(/Enregistré/);
     await expect(page.getByTestId("frame-title-calls")).toHaveText("Camille & Hugo");
 
     await input.fill("");
     await expect(line).toHaveText("Salon démo");
     await form.getByRole("button", { name: "Enregistrer le texte" }).click();
-    await expect(form.getByRole("status")).toContainText("le nom de l'événement");
+    await expect(page.getByTestId("frame-title-calls")).toHaveText("Camille & Hugo|");
   });
 
   test("le champ s'arrête à 30 caractères", async ({ page }) => {

@@ -97,10 +97,12 @@ test.describe("admin", () => {
     const toggle = page.getByRole("switch", { name: /Les invités peuvent modifier le titre/ });
     await expect(toggle).toBeChecked();
     await toggle.click();
-    await expect(page.getByText("Enregistré : le titre est figé, les invités n'écrivent que la deuxième ligne.")).toBeVisible();
+    await expect(page.getByTestId("section-text-saved")).toHaveText(/Enregistré/);
     await expect(toggle).not.toBeChecked();
+    await expect(page.getByTestId("preview-title-locked")).toBeVisible();
     await toggle.click();
-    await expect(page.getByText("Enregistré : les invités peuvent modifier le titre.")).toBeVisible();
+    await expect(toggle).toBeChecked();
+    await expect(page.getByTestId("preview-title-locked")).toHaveCount(0);
     await expect(page.getByTestId("frame-title-lock-calls")).toHaveText("true|false");
   });
 

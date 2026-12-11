@@ -188,7 +188,7 @@ test.describe("admin", () => {
     const toggle = page.getByRole("switch", { name: /Proposer les filtres aux invités/ });
     await expect(toggle).toBeChecked();
     await toggle.click();
-    await expect(page.getByText("Enregistré : pas de filtre proposé aux invités.")).toBeVisible();
+    await expect(page.getByTestId("section-photo-saved")).toHaveText(/Enregistré/);
     await expect(page.getByTestId("photo-filters-calls")).toHaveText("false");
     await expect(toggle).not.toBeChecked();
   });
