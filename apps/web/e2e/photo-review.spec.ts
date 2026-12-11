@@ -81,7 +81,7 @@ for (const size of [
  *   And le tirage reste visible et suit chaque frappe
  *   And « C'est bon » ferme le panneau et garde le texte
  */
-/** The drawn width of the title, not its box (which runs to the icon). */
+/** The drawn width of the title, not its box (which runs to the band's end). */
 const textWidth = (page: Page) =>
   page.getByTestId("print-line1").evaluate((el) => {
     const range = document.createRange();
@@ -96,12 +96,12 @@ test("le crayon sur le tirage ouvre le texte, le tirage suit, « C'est bon » le
 
   const pencil = page.getByRole("button", { name: "Modifier le texte du tirage" });
   await expect(pencil).toBeVisible();
-  // In the band, right after the title, before the icon (SCRUM-83).
+  // In the band, right after the title (SCRUM-83), within the band (SCRUM-84).
   const title = (await page.getByTestId("print-line1").boundingBox())!;
-  const icon = (await page.getByTestId("print-icon").boundingBox())!;
+  const band = (await page.getByTestId("print-band").boundingBox())!;
   const circle = (await page.getByTestId("frame-text-edit-circle").boundingBox())!;
   expect(circle.x).toBeGreaterThanOrEqual(title.x + (await textWidth(page)) - 1);
-  expect(circle.x + circle.width).toBeLessThanOrEqual(icon.x);
+  expect(circle.x + circle.width).toBeLessThanOrEqual(band.x + band.width + 0.5);
   expect(Math.abs(circle.y + circle.height / 2 - (title.y + title.height / 2))).toBeLessThanOrEqual(2);
   // A target big enough for a thumb.
   expect((await pencil.boundingBox())!.width).toBeGreaterThanOrEqual(44);

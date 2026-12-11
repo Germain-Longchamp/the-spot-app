@@ -11,11 +11,13 @@ import {
   FrameFont,
   FrameText,
   pageLayoutPx,
+  PHOTO_LOGO,
   titleStyle,
 } from "./layout";
 
 /**
- * The texts and the icon in the band below the photo (SCRUM-60). Letters are
+ * The texts in the band below the photo (SCRUM-60) and the icon on the photo
+ * (SCRUM-84). Letters are
  * drawn as shapes from the font files shipped with the agent (opentype.js):
  * the print never depends on the fonts installed on the salon computer.
  */
@@ -109,8 +111,8 @@ export function layBand(frame: FrameText): Laid[] {
 }
 
 /**
- * The layers to set on the page: the text (one SVG of shapes) and the icon,
- * placed in pixels at the page's resolution.
+ * The layers to set on the page: the icon on the photo and the text of the
+ * band (one SVG of shapes), placed in pixels at the page's resolution.
  */
 export async function bandLayers(frame: FrameText, dpi: number): Promise<sharp.OverlayOptions[]> {
   const { page, photo } = pageLayoutPx(dpi);
@@ -118,12 +120,14 @@ export async function bandLayers(frame: FrameText, dpi: number): Promise<sharp.O
   const bandTop = photo.top + photo.height;
   const bandHeight = page.height - bandTop;
 
+  // The icon on the photo, top right (SCRUM-84).
   const layers: sharp.OverlayOptions[] = [];
-  const iconSize = Math.round(px(BAND.iconMm));
+  const iconSize = Math.round(px(PHOTO_LOGO.sizeMm));
+  const inset = Math.round(px(PHOTO_LOGO.insetMm));
   layers.push({
     input: await sharp(loadIcon(), { density: 300 }).resize(iconSize, iconSize).png().toBuffer(),
-    left: photo.left + photo.width - iconSize,
-    top: Math.round(bandTop + (bandHeight - iconSize) / 2),
+    left: photo.left + photo.width - inset - iconSize,
+    top: photo.top + inset,
   });
 
   const lines = layBand(frame);

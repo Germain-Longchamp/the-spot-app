@@ -13,11 +13,17 @@ import {
   frameFontOf,
   FrameText,
   pageLayoutPercent,
+  PHOTO_LOGO,
   PRINT_LAYOUT,
   titleStyle,
 } from "@/lib/print/layout";
 
 const layout = pageLayoutPercent();
+
+/** From the paper's right edge to the icon's (SCRUM-84). */
+const PHOTO_LOGO_RIGHT_MM =
+  (PRINT_LAYOUT.paperMm.width - PRINT_LAYOUT.photoMm.width) / 2 +
+  PHOTO_LOGO.insetMm;
 
 /** A length on the paper, as a share of the page's width (it is a container). */
 const cqw = (mm: number) => `${(mm / PRINT_LAYOUT.paperMm.width) * 100}cqw`;
@@ -144,8 +150,8 @@ const PEN_PX = 28;
 const PEN_TOUCH_PX = 44;
 const PEN_PAD_PX = (PEN_TOUCH_PX - PEN_PX) / 2;
 const PEN_GAP_MM = 1.6;
-/** The pencil may use the gap before the icon, never touch the icon. */
-const PEN_LIMIT_MM = PRINT_LAYOUT.photoMm.width - BAND.iconMm - 0.8;
+/** The pencil stays within the band's width (the icon left it, SCRUM-84). */
+const PEN_LIMIT_MM = PRINT_LAYOUT.photoMm.width;
 
 /** The band's width in pixels, followed as the page is resized. */
 function useWidth() {
@@ -193,7 +199,7 @@ function Pen({
 }
 
 /**
- * The texts and the icon below the photo, placed as on the print.
+ * The texts below the photo, placed as on the print.
  * `hint`: shown in place of an empty line 2, screen only (SCRUM-83).
  * `onEditText`: the pencil, right after the title when there is room, else
  * just above the band on the right.
@@ -227,7 +233,7 @@ function Band({
     <div
       ref={ref}
       data-testid="print-band"
-      className="absolute flex items-center justify-between text-left"
+      className="absolute flex items-center text-left"
       style={{
         left: `${layout.photo.left}%`,
         width: `${layout.photo.width}%`,
@@ -297,14 +303,6 @@ function Band({
           style={{ right: 8 - PEN_PAD_PX, bottom: `calc(100% + ${8 - PEN_PAD_PX}px)` }}
         />
       )}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/brand/icone-couleur.svg"
-        alt=""
-        data-testid="print-icon"
-        className="shrink-0"
-        style={{ width: cqw(BAND.iconMm), height: cqw(BAND.iconMm) }}
-      />
     </div>
   );
 }
@@ -398,7 +396,23 @@ export function PrintPreview({
         )}
       </div>
       {frame && (
-        <Band frame={frame} hint={subtitleHint} onEditText={onEditText} />
+        <>
+          {/* The icon on the photo, top right, as on the print (SCRUM-84). */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/icone-couleur.svg"
+            alt=""
+            data-testid="print-icon"
+            className="pointer-events-none absolute"
+            style={{
+              right: cqw(PHOTO_LOGO_RIGHT_MM),
+              top: cqw(PRINT_LAYOUT.topBorderMm + PHOTO_LOGO.insetMm),
+              width: cqw(PHOTO_LOGO.sizeMm),
+              height: cqw(PHOTO_LOGO.sizeMm),
+            }}
+          />
+          <Band frame={frame} hint={subtitleHint} onEditText={onEditText} />
+        </>
       )}
       {onEditText && (
         <>

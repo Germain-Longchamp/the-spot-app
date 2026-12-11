@@ -11,8 +11,9 @@ import { TestDb } from "./support/test-db";
 import { takePhoto } from "./support/camera";
 
 // SCRUM-60 — The band below the photo: the event's name (line 1, raspberry,
-// bold), an optional line 2 (grey capitals) and the The Spot icon, as drawn
-// by Alison (2-personnaliser-cadre), the same on the phone and on the print.
+// bold) and an optional line 2 (grey capitals), as drawn by Alison
+// (2-personnaliser-cadre), the same on the phone and on the print. The The
+// Spot icon left the band for the photo in SCRUM-84 (photo-logo.spec.ts).
 
 const WHITE: Rgb = [255, 255, 255];
 const RASPBERRY: Rgb = [0xad, 0x35, 0x4e];
@@ -30,9 +31,8 @@ test.describe("règles de la bande", () => {
     // 248 px of mockup for 101.6 mm of paper.
     expect(web.BAND.line1.sizeMm).toBeCloseTo(6.55, 2);
     expect(web.BAND.line2.sizeMm).toBeCloseTo(4.3, 2);
-    expect(web.BAND.iconMm).toBeCloseTo(9.01, 2);
-    // Text and icon within the photo's width: at least 6.8 mm from the edges.
-    expect(web.bandTextWidthMm() + web.BAND.iconMm + web.BAND.iconGapMm).toBeCloseTo(88, 5);
+    // The text within the photo's width: at least 6.8 mm from the edges.
+    expect(web.bandTextWidthMm()).toBe(88);
   });
 
   test("Inter, avec les mesures que le site utilise", () => {
@@ -80,7 +80,6 @@ test.describe("page composée par l'agent", () => {
   const bandTop = photo.top + photo.height;
   const dpmm = 300 / 25.4;
   const textRight = photo.left + Math.ceil(web.bandTextWidthMm() * dpmm);
-  const iconLeft = photo.left + photo.width - Math.round(web.BAND.iconMm * dpmm);
 
   /** The pixels of a zone that are close to a colour. */
   async function count(image: Buffer, color: Rgb, x0: number, x1: number, y0 = bandTop, y1 = sheet.height) {
@@ -96,9 +95,9 @@ test.describe("page composée par l'agent", () => {
    * Scenario: Tirage avec cadre par défaut
    *   Given un événement dont le texte du cadre est "Camille & Hugo"
    *   When une photo est imprimée sans personnalisation
-   *   Then l'image envoyée à print() contient "Camille & Hugo" et l'icône dans la bande du bas
+   *   Then l'image envoyée à print() contient "Camille & Hugo" dans la bande du bas
    */
-  test("le nom de l'événement en framboise, l'icône à droite", async () => {
+  test("le nom de l'événement en framboise, dans la bande", async () => {
     const image = await composePage(await plain(800, 1000, [40, 90, 160]), {
       crop: null,
       frame: { line1: "Camille & Hugo" },
@@ -108,8 +107,9 @@ test.describe("page composée par l'agent", () => {
 
     // Raspberry letters at the photo's left edge, in the band.
     expect(await count(image, RASPBERRY, photo.left, textRight)).toBeGreaterThan(200);
-    // The icon, peach, in its square on the right.
-    expect(await count(image, PEACH, iconLeft, photo.left + photo.width)).toBeGreaterThan(50);
+    // No icon in the band any more (SCRUM-84).
+    const oldIcon = Math.round(9.01 * dpmm);
+    expect(await count(image, PEACH, photo.left + photo.width - oldIcon - 20, sheet.width)).toBe(0);
     // Nothing printed in the borders, nor under 4 mm from the paper's edge.
     const margin = Math.round(4 * dpmm);
     expect(await count(image, RASPBERRY, 0, photo.left)).toBe(0);
@@ -138,16 +138,16 @@ test.describe("page composée par l'agent", () => {
     expect(await count(two, GREY, photo.left, textRight)).toBeGreaterThan(100);
   });
 
-  test("texte très long : réduit et coupé, jamais sur l'icône", async () => {
+  test("texte très long : réduit et coupé, jamais dans la marge de droite", async () => {
     const image = await composePage(await plain(800, 1000, WHITE), {
       crop: null,
       frame: { line1: "W".repeat(60), line2: "W".repeat(60) },
     });
     expect(await count(image, RASPBERRY, photo.left, textRight)).toBeGreaterThan(200);
-    // The gap between the text and the icon stays white.
+    // The right border stays white.
     const page = await inspect(image);
     for (let y = bandTop; y < sheet.height; y += 3) {
-      for (let x = textRight + 2; x < iconLeft - 2; x += 3) {
+      for (let x = textRight + 2; x < sheet.width; x += 3) {
         expect(near(page.at(x, y), WHITE, 12), `${x},${y}`).toBe(true);
       }
     }
@@ -223,14 +223,13 @@ test.describe("aperçu sur le téléphone", () => {
   /**
    * Scenario: Aperçu fidèle
    *   When je regarde l'aperçu avant impression
-   *   Then le texte et l'icône y sont placés comme sur l'image envoyée à l'imprimante
+   *   Then le texte y est placé comme sur l'image envoyée à l'imprimante
    */
-  test("le nom de l'événement et l'icône, placés comme sur le tirage", async ({ page }) => {
+  test("le nom de l'événement, placé comme sur le tirage", async ({ page }) => {
     await openReview(page, "Camille & Hugo");
     const sheet = (await page.getByTestId("print-page").boundingBox())!;
     const photo = (await page.getByTestId("print-photo").boundingBox())!;
     const line = page.getByTestId("print-line1");
-    const icon = page.getByTestId("print-icon");
 
     await expect(line).toHaveText("Camille & Hugo");
     await expect(page.getByTestId("print-line2")).toHaveCount(0);
@@ -251,27 +250,20 @@ test.describe("aperçu sur le téléphone", () => {
       const r = range.getBoundingClientRect();
       return { x: r.x, y: r.y, width: r.width, height: r.height };
     });
-    const box = (await icon.boundingBox())!;
-    // Text from the photo's left edge, icon to its right edge, both in the band.
+    // Text from the photo's left edge, in the band (a little higher on this
+    // screen than on paper: the hint of line 2 sits below it, SCRUM-83).
     expect(Math.abs(text.x - photo.x)).toBeLessThan(1.5);
-    expect(Math.abs(box.x + box.width - (photo.x + photo.width))).toBeLessThan(1.5);
-    expect(box.width / mm).toBeCloseTo(web.BAND.iconMm, 0);
-    for (const b of [text, box]) {
-      expect(b.y).toBeGreaterThan(photo.y + photo.height);
-      expect(b.y + b.height).toBeLessThan(sheet.y + sheet.height);
-    }
-    // The icon centred in the band.
-    const bandMiddle = (photo.y + photo.height + sheet.y + sheet.height) / 2;
-    expect(Math.abs(box.y + box.height / 2 - bandMiddle)).toBeLessThan(2.5);
+    expect(text.y).toBeGreaterThan(photo.y + photo.height);
+    expect(text.y + text.height).toBeLessThan(sheet.y + sheet.height);
   });
 
-  test("nom très long : réduit ou coupé, il ne touche pas l'icône", async ({ page }) => {
+  test("nom très long : réduit ou coupé, il reste dans la largeur de la photo", async ({ page }) => {
     await openReview(page, "Grand salon international de la photographie et de l'image 2027");
     const line = page.getByTestId("print-line1");
     await expect(line).toBeVisible();
     const text = (await line.boundingBox())!;
-    const icon = (await page.getByTestId("print-icon").boundingBox())!;
-    expect(text.x + text.width).toBeLessThan(icon.x);
+    const photo = (await page.getByTestId("print-photo").boundingBox())!;
+    expect(text.x + text.width).toBeLessThanOrEqual(photo.x + photo.width + 0.5);
     // Once Inter has loaded, the line is fitted, not cut by the browser.
     await expect.poll(() => line.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   });

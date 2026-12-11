@@ -106,10 +106,10 @@ export function pageLayoutPercent() {
 /**
  * The band below the photo (SCRUM-60): Alison's mockup (2-personnaliser-cadre,
  * 2026-11-11), a print 248 px wide, scaled to the paper. Line 1 in raspberry,
- * bold; line 2, optional, smaller, grey, in spaced capitals; the The Spot icon
- * on the right. The text starts on the photo's left edge, the icon ends on
- * its right edge, the whole vertically centred in the band. Inter, embedded
- * in the agent.
+ * bold; line 2, optional, smaller, grey, in spaced capitals. The text starts
+ * on the photo's left edge and may use its whole width, vertically centred in
+ * the band. Inter, embedded in the agent. The The Spot icon is on the photo
+ * itself since SCRUM-84 (PHOTO_LOGO).
  */
 const MOCKUP_MM_PER_PX = PRINT_LAYOUT.paperMm.width / 248;
 
@@ -144,13 +144,20 @@ export const BAND = {
   } satisfies BandLineStyle,
   /** Between the two lines. */
   lineGapMm: 4 * MOCKUP_MM_PER_PX,
-  iconMm: 22 * MOCKUP_MM_PER_PX,
-  /** Between the text and the icon. */
-  iconGapMm: 8 * MOCKUP_MM_PER_PX,
   /** Inter's own line height (ascender + descender), so that the browser and the agent agree. */
   lineHeight: 1.21,
   /** Inter's ascender, in em: from the top of a line to its baseline. */
   ascender: 0.96875,
+} as const;
+
+/**
+ * The The Spot icon, in colour, in the photo's top right corner (SCRUM-84,
+ * Germain 2026-12-11): the size it had in the band (9 mm), 3 mm from the
+ * photo's top and right edges. On every page that has a band.
+ */
+export const PHOTO_LOGO = {
+  sizeMm: 22 * MOCKUP_MM_PER_PX,
+  insetMm: 3,
 } as const;
 
 export interface FrameText {
@@ -223,9 +230,9 @@ export function cleanLine(text: string | null | undefined, style: BandLineStyle)
   return style.uppercase ? clean.toLocaleUpperCase("fr-FR") : clean;
 }
 
-/** Room for the text: the photo's width, less the icon and its gap. */
+/** Room for the text: the photo's whole width (the icon left the band, SCRUM-84). */
 export function bandTextWidthMm(): number {
-  return PRINT_LAYOUT.photoMm.width - BAND.iconMm - BAND.iconGapMm;
+  return PRINT_LAYOUT.photoMm.width;
 }
 
 /**
