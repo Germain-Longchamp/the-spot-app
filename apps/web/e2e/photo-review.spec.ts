@@ -45,7 +45,9 @@ for (const size of [
 
     const sheet = (await page.getByTestId("print-page").boundingBox())!;
     const header = (await page.locator("header").boundingBox())!;
-    const footer = (await page.getByTestId("review-actions").boundingBox())!;
+    // Down to the row of filters (SCRUM-86), above the actions.
+    const footer = (await page.getByTestId("photo-filters").boundingBox())!;
+    expect(footer.y + footer.height).toBeLessThanOrEqual((await page.getByTestId("review-actions").boundingBox())!.y);
     const room = { width: size.width, height: footer.y - (header.y + header.height) };
 
     // Whole, and as big as the room allows: it touches the room on one side

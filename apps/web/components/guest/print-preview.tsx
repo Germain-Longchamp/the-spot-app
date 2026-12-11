@@ -154,6 +154,8 @@ const PEN_PX = 28;
 const PEN_TOUCH_PX = 44;
 const PEN_PAD_PX = (PEN_TOUCH_PX - PEN_PX) / 2;
 const PEN_GAP_MM = 1.6;
+/** On a small preview, 1.6 mm is a few pixels: never closer than this. */
+const PEN_MIN_GAP_PX = 8;
 /** The pencil stays within the band's width (the icon left it, SCRUM-84). */
 const PEN_LIMIT_MM = PRINT_LAYOUT.photoMm.width;
 
@@ -227,13 +229,14 @@ function Band({
 
   const title = all[0];
   const pxPerMm = widthPx / PRINT_LAYOUT.photoMm.width;
-  const penLeftMm = (title?.widthMm ?? 0) + PEN_GAP_MM;
+  const titleMm = title?.widthMm ?? 0;
+  const gapPx = Math.max(PEN_GAP_MM * pxPerMm, PEN_MIN_GAP_PX);
   const afterTitle =
     Boolean(onEditText) &&
     Boolean(title?.text) &&
     title?.widthMm !== undefined &&
     pxPerMm > 0 &&
-    penLeftMm * pxPerMm + PEN_PX <= PEN_LIMIT_MM * pxPerMm;
+    titleMm * pxPerMm + gapPx + PEN_PX <= PEN_LIMIT_MM * pxPerMm;
 
   return (
     <div
@@ -278,7 +281,7 @@ function Band({
               <Pen
                 onClick={onEditText!}
                 style={{
-                  left: `calc(${cqw(penLeftMm)} - ${PEN_PAD_PX}px)`,
+                  left: `calc(${cqw(titleMm)} + max(${cqw(PEN_GAP_MM)}, ${PEN_MIN_GAP_PX}px) - ${PEN_PAD_PX}px)`,
                   top: "50%",
                   transform: "translateY(-50%)",
                 }}

@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { BookmarkIcon, CameraIcon, GalleryIcon, PrinterIcon } from "@/components/ui/icons";
 import { sendPhoto } from "@/lib/guest/send-photo";
+import { PhotoFilters } from "@/components/guest/photo-filters";
+import { filterPhoto, type PhotoFilter } from "@/lib/guest/photo-filters";
 import {
   BAND,
   cleanLine,
@@ -52,6 +54,8 @@ interface Props {
   frameBackground?: FrameBackground;
   frameBackgroundPath?: string | null;
   frameTextColor?: FrameTextColor;
+  /** The row of filters (SCRUM-86); off when the admin turned them off. */
+  photoFilters?: boolean;
   /** Link to the gallery, where the guest finds all their photos (SCRUM-63). */
   galleryHref?: string;
   /** Back to the event home. */
@@ -75,6 +79,7 @@ export function PhotoPreview({
   frameBackground,
   frameBackgroundPath,
   frameTextColor,
+  photoFilters = true,
   galleryHref,
   onDone,
   onAnother,
@@ -134,11 +139,39 @@ export function PhotoPreview({
   const sending = useRef<Promise<boolean> | null>(null);
   const print = usePrintRequest(photoId);
 
+  // The filter chosen (SCRUM-86) and the photo it gives, which is what is
+  // sent; "none": the photo as taken. Back to the camera: a new screen, so
+  // the filter starts again from "none".
+  const [filter, setFilter] = useState<PhotoFilter>("none");
+  const [filtered, setFiltered] = useState<{ filter: PhotoFilter; blob: Blob } | null>(null);
+  const [filterError, setFilterError] = useState(false);
+  const shown = filter !== "none" && filtered?.filter === filter ? filtered.blob : photo;
+  // A few tenths of a second: the photo must not leave before its filter.
+  const filtering = filter !== "none" && filtered?.filter !== filter;
+
   useEffect(() => {
-    const objectUrl = URL.createObjectURL(photo);
+    if (filter === "none") return;
+    let active = true;
+    setFilterError(false);
+    filterPhoto(photo, filter).then(
+      (blob) => active && setFiltered({ filter, blob }),
+      () => {
+        if (!active) return;
+        // Never a reason to hold the photo: it leaves without a filter.
+        setFilter("none");
+        setFilterError(true);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [photo, filter]);
+
+  useEffect(() => {
+    const objectUrl = URL.createObjectURL(shown);
     setUrl(objectUrl);
     return () => URL.revokeObjectURL(objectUrl);
-  }, [photo]);
+  }, [shown]);
 
   useEffect(() => {
     let active = true;
@@ -159,7 +192,8 @@ export function PhotoPreview({
       setProgress(0);
       const result = await sendPhoto({
         supabase: createClient(),
-        photo,
+        // The photo as shown: filtered once the filter is ready.
+        photo: shown,
         photoId,
         eventId,
         guestId,
@@ -346,6 +380,14 @@ export function PhotoPreview({
 
           {!editing && (
             <>
+              {photoFilters && (
+                <PhotoFilters photo={photo} value={filter} onChange={setFilter} />
+              )}
+              {filterError && (
+                <p role="status" className="text-center text-sm text-muted">
+                  Le filtre n&apos;a pas pu être appliqué : la photo partira sans filtre.
+                </p>
+              )}
               {(unavailable || refusal) && (
                 <p role="status" className="rounded-xl bg-brand-soft px-3 py-2 text-sm text-on-brand">
                   {refusal ?? unavailable}
@@ -386,8 +428,9 @@ export function PhotoPreview({
                   <button
                     type="button"
                     onClick={validate}
+                    disabled={filtering}
                     aria-label="Garder pour plus tard"
-                    className="flex min-w-12 flex-col items-center gap-0.5 transition-transform active:scale-95"
+                    className="flex min-w-12 flex-col items-center gap-0.5 transition-transform active:scale-95 disabled:opacity-50"
                   >
                     <span className="flex size-12 items-center justify-center rounded-full bg-surface text-foreground shadow-card">
                       <BookmarkIcon size={22} />
@@ -397,7 +440,7 @@ export function PhotoPreview({
                   <button
                     type="button"
                     onClick={printPhoto}
-                    disabled={print.finished || unavailable !== null}
+                    disabled={print.finished || unavailable !== null || filtering}
                     className="inline-flex h-14 items-center gap-1.5 whitespace-nowrap rounded-full bg-accent px-3.5 min-[360px]:gap-2 min-[360px]:px-5 font-semibold text-on-accent shadow-lift transition-transform active:scale-95 active:bg-accent-pressed disabled:bg-divider disabled:text-muted disabled:shadow-none"
                   >
                     <PrinterIcon size={20} />

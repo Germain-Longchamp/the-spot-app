@@ -8,6 +8,7 @@ import { DENIED, FAILED } from "@/components/admin/create-event-form";
 import { EventPurge, reportText, type PurgeOutcome } from "@/components/admin/event-purge";
 import type { FrameFontOutcome } from "@/components/admin/frame-font-picker";
 import type { FrameStyleOutcome } from "@/components/admin/frame-style-picker";
+import type { PhotoFiltersOutcome } from "@/components/admin/photo-filters-toggle";
 import { FrameTitleForm, type FrameTitleOutcome } from "@/components/admin/frame-title-form";
 import { EVENT_TABS, eventHref, freshLinkKey, LIST_VIEW_KEY, type EventTab } from "@/components/admin/nav";
 import { OperatorLink, type ResetOutcome } from "@/components/admin/operator-link";
@@ -31,6 +32,7 @@ export interface SheetActions {
   onFrameTitle: (eventId: string, title: string) => Promise<FrameTitleOutcome>;
   onFrameFont: (eventId: string, font: string) => Promise<FrameFontOutcome>;
   onFrameStyle: (eventId: string, form: FormData) => Promise<FrameStyleOutcome>;
+  onPhotoFilters: (eventId: string, enabled: boolean) => Promise<PhotoFiltersOutcome>;
   onExport: (eventId: string) => Promise<ExportOutcome>;
   onPurge: (eventId: string, confirmName: string) => Promise<PurgeOutcome>;
 }
@@ -132,6 +134,7 @@ export function EventSheet({
                 onSave={(title) => refreshing(() => actions.onFrameTitle(event.id, title))()}
                 onSaveFont={(font) => refreshing(() => actions.onFrameFont(event.id, font))()}
                 onSaveStyle={(form) => refreshing(() => actions.onFrameStyle(event.id, form))()}
+                onSavePhotoFilters={(enabled) => refreshing(() => actions.onPhotoFilters(event.id, enabled))()}
               />
             )}
             {tab === "donnees" && (
