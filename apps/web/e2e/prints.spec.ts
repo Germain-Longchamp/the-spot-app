@@ -97,9 +97,9 @@ test("la position avance seule, sans recharger", async ({ page }) => {
  * Scenario: Plusieurs tirages
  *   Given j'ai un tirage prêt et deux en attente
  *   When j'ouvre "Vos tirages"
- *   Then je vois "1 prêt · 2 en attente" et une carte par tirage, le tirage prêt en premier
+ *   Then je vois "1 prêt · 2 en attente" et une carte par tirage, la plus récente en premier (SCRUM-94)
  */
-test("plusieurs tirages : résumé, une carte chacun, le prêt d'abord", async ({ page }) => {
+test("plusieurs tirages : résumé, une carte chacun, la plus récente d'abord", async ({ page }) => {
   await mockAlbum(page, {
     photos: [{ id: "a" }, { id: "b" }, { id: "c" }],
     jobs: [
@@ -113,10 +113,10 @@ test("plusieurs tirages : résumé, une carte chacun, le prêt d'abord", async (
 
   await expect(page.getByTestId("prints-summary")).toHaveText("1 prêt · 2 en attente");
   await expect(cards(page)).toHaveCount(3);
-  await expect(cards(page).nth(0)).toContainText("Prête à récupérer");
-  // The queue in its order: the next one first.
+  // The latest request first, whatever its state (SCRUM-94).
+  await expect(cards(page).nth(0)).toContainText("3 photos avant la vôtre");
   await expect(cards(page).nth(1)).toContainText("C'est la prochaine");
-  await expect(cards(page).nth(2)).toContainText("3 photos avant la vôtre");
+  await expect(cards(page).nth(2)).toContainText("Prête à récupérer");
 });
 
 /**
