@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PrinterStatus } from "@/components/printer-status";
 import { PrintSteps } from "@/components/guest/print-steps";
+import { QueuePlace } from "@/components/guest/queue-place";
 import { guestStatusLabel, PrintJobStatus } from "@/lib/print/job-status";
 import { loadMyPrints, MyPrint, requestTime } from "@/lib/print/my-prints";
 import { createClient } from "@/lib/supabase/client";
@@ -34,6 +35,9 @@ interface Props {
 export function MyPrints({ eventId, photoId, showPrinterStatus = true }: Props) {
   const [prints, setPrints] = useState<MyPrint[] | null>(null);
   const [offline, setOffline] = useState(false);
+  // The place of this photo's request in the queue, and the team's pause (SCRUM-95).
+  const [ahead, setAhead] = useState<number | null>(null);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
@@ -47,12 +51,34 @@ export function MyPrints({ eventId, photoId, showPrinterStatus = true }: Props) 
       const result = await loadMyPrints(supabase, eventId);
       busy = false;
       if (!active) return;
-      // A failed refresh keeps the last known state on screen, and says so.
-      if (result === null) setOffline(true);
-      else {
-        setOffline(false);
-        setPrints(result);
+      // A failed refresh keeps the last known state on screen, place included, and says so.
+      if (result === null) {
+        setOffline(true);
+        return;
       }
+      setOffline(false);
+      setPrints(result);
+
+      const waiting =
+        photoId &&
+        result.find((print) => print.photoId === photoId)?.status === "PENDING";
+      if (!waiting) {
+        setAhead(null);
+        return;
+      }
+      const [positions, availability] = await Promise.all([
+        supabase.rpc("guest_queue_positions", { p_event_id: eventId }),
+        supabase.rpc("get_print_availability", { p_event_id: eventId }),
+      ]);
+      if (!active) return;
+      // Unread: no number made up, the steps say "waiting".
+      const row = Array.isArray(positions.data)
+        ? (positions.data as { photo_id: string; ahead: number }[]).find(
+            (entry) => entry.photo_id === photoId
+          )
+        : undefined;
+      setAhead(positions.error || !row ? null : row.ahead);
+      if (!availability.error) setPaused(availability.data === "paused");
     }
 
     refresh();
@@ -61,7 +87,7 @@ export function MyPrints({ eventId, photoId, showPrinterStatus = true }: Props) 
       active = false;
       clearInterval(timer);
     };
-  }, [eventId]);
+  }, [eventId, photoId]);
 
   const shown = (prints ?? []).filter(
     (print) => !photoId || print.photoId === photoId
@@ -92,7 +118,10 @@ export function MyPrints({ eventId, photoId, showPrinterStatus = true }: Props) 
               Demandée à {requestTime(print.createdAt)}
             </p>
             {photoId ? (
-              <PrintSteps status={print.status} authorized={print.authorized} />
+              <>
+                <QueuePlace status={print.status} ahead={ahead} paused={paused} />
+                <PrintSteps status={print.status} authorized={print.authorized} />
+              </>
             ) : (
               <p role="status" aria-live="polite" className={tone[print.status]}>
                 {guestStatusLabel(print.status, print.authorized)}

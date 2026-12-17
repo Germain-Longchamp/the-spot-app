@@ -71,6 +71,8 @@ interface Props {
   onDone: () => void;
   /** Straight to the camera, for the next photo. */
   onAnother?: () => void;
+  /** To "Vos tirages", the queue of the guest's prints (SCRUM-95). */
+  onOpenPrints?: () => void;
 }
 
 /**
@@ -95,6 +97,7 @@ export function PhotoPreview({
   galleryHref,
   onDone,
   onAnother,
+  onOpenPrints,
 }: Props) {
   // The event's image, read through the guest's own rights (SCRUM-85). Not
   // read: the preview shows white paper; the print is made by the server.
@@ -316,9 +319,25 @@ export function PhotoPreview({
             <Button icon={<CameraIcon size={20} />} onClick={onAnother ?? onDone}>
               Prendre une autre photo
             </Button>
-            <Button variant="secondary" onClick={onDone}>
-              Retour à l&apos;accueil
-            </Button>
+            {printed && onOpenPrints ? (
+              <>
+                {/* SCRUM-95: the queue in one tap; home becomes a plain link. */}
+                <Button variant="secondary" icon={<PrinterIcon size={20} />} onClick={onOpenPrints}>
+                  Voir la file d&apos;attente
+                </Button>
+                <button
+                  type="button"
+                  onClick={onDone}
+                  className="min-h-11 self-center px-3 font-semibold text-accent underline"
+                >
+                  Retour à l&apos;accueil
+                </button>
+              </>
+            ) : (
+              <Button variant="secondary" onClick={onDone}>
+                Retour à l&apos;accueil
+              </Button>
+            )}
           </>
         }
       >
