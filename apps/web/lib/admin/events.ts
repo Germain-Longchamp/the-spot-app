@@ -56,6 +56,8 @@ export interface AdminEvent {
   frameStyle: FrameStyle;
   /** The guests may choose a filter for their photo (SCRUM-86). */
   photoFilters: boolean;
+  /** SCRUM-92: the guests may import a photo (off by default). */
+  photoImport: boolean;
   /** The guests may not change the title, only the second line (SCRUM-87). */
   frameTitleLocked: boolean;
   /** The default ambiance of the prints; null: the event's own style (SCRUM-88, 90). */
@@ -89,6 +91,7 @@ interface EventRow {
   frame_background_path: string | null;
   frame_text_color: string | null;
   photo_filters: boolean | null;
+  photo_import: boolean | null;
   frame_title_locked: boolean | null;
   frame_ambiance: string | null;
   offered_ambiances: string[] | null;
@@ -97,7 +100,7 @@ interface EventRow {
 }
 
 const COLUMNS =
-  "id, name, event_date, status, access_token, short_code, created_at, frame_title, frame_font, frame_background, frame_background_path, frame_text_color, photo_filters, frame_title_locked, frame_ambiance, offered_ambiances, purge_started_at, purged_at";
+  "id, name, event_date, status, access_token, short_code, created_at, frame_title, frame_font, frame_background, frame_background_path, frame_text_color, photo_filters, photo_import, frame_title_locked, frame_ambiance, offered_ambiances, purge_started_at, purged_at";
 
 function toAdminEvent(row: EventRow): AdminEvent {
   return {
@@ -116,6 +119,7 @@ function toAdminEvent(row: EventRow): AdminEvent {
       textColor: frameTextColorOf(row.frame_text_color),
     },
     photoFilters: row.photo_filters !== false,
+    photoImport: row.photo_import === true,
     frameTitleLocked: row.frame_title_locked === true,
     frameAmbiance: ambianceOf(row.frame_ambiance),
     offeredAmbiances: ambianceList(row.offered_ambiances),
@@ -264,6 +268,25 @@ export async function setPhotoFilters(
   });
   if (error || data?.result !== "applied") return { kind: "error" };
   return { kind: "applied", photoFilters: data.photo_filters === true };
+}
+
+export type PhotoImportResult = { kind: "applied"; photoImport: boolean } | { kind: "error" };
+
+/** Lets the event's guests import a photo, or not (SCRUM-92). Traced. */
+export async function setPhotoImport(
+  client: SupabaseClient,
+  adminUserId: string,
+  eventId: string,
+  enabled: boolean,
+): Promise<PhotoImportResult> {
+  if (!UUID.test(eventId) || typeof enabled !== "boolean") return { kind: "error" };
+  const { data, error } = await client.rpc("admin_set_photo_import", {
+    p_admin_user_id: adminUserId,
+    p_event_id: eventId,
+    p_enabled: enabled,
+  });
+  if (error || data?.result !== "applied") return { kind: "error" };
+  return { kind: "applied", photoImport: data.photo_import === true };
 }
 
 export type FrameAmbianceResult = { kind: "applied"; frameAmbiance: AmbianceId } | { kind: "error" };

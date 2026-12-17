@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { HomePrintNotice } from "@/components/guest/home-print-notice";
 import { PhotoInfoLink, PhotoInfoNotice } from "@/components/guest/photo-info";
+import { ErrorMessage } from "@/components/ui/error-message";
 import {
   CameraIcon,
   ChevronRightIcon,
@@ -16,6 +17,10 @@ interface Props {
   event: GuestEvent;
   token: string;
   onTakePhoto?: () => void;
+  /** SCRUM-92: given only when the event allows importing a photo. */
+  onImportPhoto?: () => void;
+  importing?: boolean;
+  importError?: string | null;
   /** The guest's prints, under the two actions (SCRUM-57). */
   banner?: ReactNode;
   /** Photos behind the gallery entry; null while unknown. */
@@ -35,9 +40,9 @@ export function eventDateText(date: string): string {
 }
 
 /**
- * The one action of the home (SCRUM-73, Germain 2026-12-09): the prints are
- * of photos taken at the event, there is no import any more. Alison's main
- * action (SCRUM-57), first on screen down to a 320 x 568 phone.
+ * The one main action of the home (SCRUM-73, Germain 2026-12-09), Alison's
+ * button (SCRUM-57), first on screen down to a 320 x 568 phone. Importing a
+ * photo, when the event allows it, is only a text link under it (SCRUM-92).
  */
 function TakePhoto({ onClick }: { onClick?: () => void }) {
   return (
@@ -62,6 +67,9 @@ export function EventHome({
   event,
   token,
   onTakePhoto,
+  onImportPhoto,
+  importing = false,
+  importError = null,
   banner,
   galleryCount = null,
   children,
@@ -89,7 +97,25 @@ export function EventHome({
         </p>
       </div>
 
-      <TakePhoto onClick={onTakePhoto} />
+      <div className="flex flex-col gap-1">
+        <TakePhoto onClick={onTakePhoto} />
+        {onImportPhoto && (
+          // SCRUM-92: never as strong as « Prendre une photo »: no fill, no
+          // icon, smaller text, but still 44 px to touch.
+          <button
+            type="button"
+            data-testid="import-link"
+            onClick={onImportPhoto}
+            disabled={importing}
+            aria-busy={importing}
+            className="min-h-11 self-center px-3 text-sm font-semibold text-accent underline underline-offset-4 disabled:no-underline disabled:opacity-70"
+          >
+            {importing ? "Ouverture de la photo…" : "ou importer depuis vos photos"}
+          </button>
+        )}
+      </div>
+
+      {importError && <ErrorMessage>{importError}</ErrorMessage>}
 
       {/* Only when printing is down: nothing when all is well (SCRUM-70). */}
       <HomePrintNotice eventId={event.id} />

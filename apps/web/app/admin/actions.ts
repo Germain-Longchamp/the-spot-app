@@ -17,8 +17,10 @@ import { ExportResult, prepareExport } from "@/lib/admin/export";
 import {
   setFrameTitleLock,
   setPhotoFilters,
+  setPhotoImport,
   type FrameTitleLockResult,
   type PhotoFiltersResult,
+  type PhotoImportResult,
 } from "@/lib/admin/events";
 import { setAmbianceImage, type AmbianceImageResult } from "@/lib/admin/frame-style";
 import { PurgeResult, purgeEvent } from "@/lib/admin/purge";
@@ -48,6 +50,16 @@ export async function setFrameTitleAction(
   const session = await adminSession();
   if (session.kind !== "admin") return { kind: "denied" };
   return setFrameTitle(createAdminClient(), session.user.id, eventId, title);
+}
+
+/** Photo import offered to the guests, or not (SCRUM-92). */
+export async function setPhotoImportAction(
+  eventId: string,
+  enabled: boolean,
+): Promise<PhotoImportResult | { kind: "denied" }> {
+  const session = await adminSession();
+  if (session.kind !== "admin") return { kind: "denied" };
+  return setPhotoImport(createAdminClient(), session.user.id, eventId, enabled);
 }
 
 /** The photo filters offered to the guests, or not (SCRUM-86). */

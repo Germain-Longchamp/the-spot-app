@@ -11,6 +11,7 @@ import {
 } from "@/components/admin/ambiance-picker";
 import { FrameTitleLockToggle, type FrameTitleLockOutcome } from "@/components/admin/frame-title-lock-toggle";
 import { PhotoFiltersToggle, type PhotoFiltersOutcome } from "@/components/admin/photo-filters-toggle";
+import { PhotoImportToggle, type PhotoImportOutcome } from "@/components/admin/photo-import-toggle";
 import {
   SettingError,
   SettingsSection,
@@ -37,7 +38,12 @@ const SAMPLE_PHOTO =
 const UNSAVED = "Le titre du tirage n'est pas enregistré. Quitter quand même ?";
 
 /** What the guests get, in a few words, under the preview (SCRUM-91). */
-export function guestSummary(input: { titleLocked: boolean; ambiances: number; filters: boolean }): string {
+export function guestSummary(input: {
+  titleLocked: boolean;
+  ambiances: number;
+  filters: boolean;
+  photoImport?: boolean;
+}): string {
   const choice =
     input.ambiances > 1
       ? `Les invités choisissent parmi ${input.ambiances} ambiances`
@@ -45,7 +51,8 @@ export function guestSummary(input: { titleLocked: boolean; ambiances: number; f
   const filters = input.filters
     ? `${input.ambiances > 1 ? " et" : ","} ${PHOTO_FILTER_IDS.length} filtres`
     : ", sans filtre";
-  return `${input.titleLocked ? "Titre figé" : "Titre modifiable par les invités"} · ${choice}${filters}.`;
+  const imports = input.photoImport ? " Import de photos possible." : "";
+  return `${input.titleLocked ? "Titre figé" : "Titre modifiable par les invités"} · ${choice}${filters}.${imports}`;
 }
 
 /**
@@ -169,6 +176,7 @@ export function FrameTitleForm({
   onSaveOffered,
   onSaveImage,
   onSavePhotoFilters,
+  onSavePhotoImport,
   onSaveTitleLock,
 }: {
   event: AdminEvent;
@@ -177,11 +185,13 @@ export function FrameTitleForm({
   onSaveOffered: (ids: AmbianceId[]) => Promise<OfferedAmbiancesOutcome>;
   onSaveImage: (form: FormData) => Promise<AmbianceImageOutcome>;
   onSavePhotoFilters: (enabled: boolean) => Promise<PhotoFiltersOutcome>;
+  onSavePhotoImport: (enabled: boolean) => Promise<PhotoImportOutcome>;
   onSaveTitleLock: (locked: boolean) => Promise<FrameTitleLockOutcome>;
 }) {
   const [title, setTitle] = useState(event.frameTitle ?? "");
   const [titleLocked, setTitleLocked] = useState(event.frameTitleLocked);
   const [filters, setFilters] = useState(event.photoFilters);
+  const [photoImport, setPhotoImport] = useState(event.photoImport);
   const [ambiance, setAmbiance] = useState<AmbianceId | null>(event.frameAmbiance);
   const [offered, setOffered] = useState<AmbianceId[]>(event.offeredAmbiances);
   // An offered ambiance pointed at: shown, not chosen (SCRUM-91).
@@ -239,7 +249,7 @@ export function FrameTitleForm({
           </div>
           <p data-testid="preview-summary" className="text-sm text-muted lg:text-center">
             {peek && peek !== ambiance ? "Aperçu de l'ambiance proposée. " : ""}
-            {guestSummary({ titleLocked, ambiances: choices, filters })}
+            {guestSummary({ titleLocked, ambiances: choices, filters, photoImport })}
           </p>
         </aside>
 
@@ -276,6 +286,7 @@ export function FrameTitleForm({
             testId="section-photo"
           >
             <PhotoFiltersToggle initial={event.photoFilters} onSave={onSavePhotoFilters} onApplied={setFilters} />
+            <PhotoImportToggle initial={event.photoImport} onSave={onSavePhotoImport} onApplied={setPhotoImport} />
           </SettingsSection>
         </div>
       </div>

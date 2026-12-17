@@ -40,6 +40,8 @@ interface GuestBackend {
     frame_background?: string;
     frame_background_path?: string | null;
     frame_text_color?: string;
+    /** SCRUM-92: the guests may import a photo. */
+    photo_import?: boolean;
   };
   failEntry?: boolean;
   /** Show the first-opening intro (SCRUM-82); other tests start past it. */
