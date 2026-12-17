@@ -48,6 +48,16 @@ const applied: Record<OperatorAction["type"], string> = {
 
 const failure = "L'action n'a pas abouti. Réessayez dans un instant.";
 
+/** A refusal or a failure, as opposed to an applied action (SCRUM-93: « Enregistré »). */
+export function actionFailed(message: string): boolean {
+  return (
+    message === failure ||
+    message === filesLeft ||
+    Object.entries(messages).some(([key, text]) => key !== "started" && text === message) ||
+    Object.entries(deletion).some(([key, text]) => key !== "applied" && text === message)
+  );
+}
+
 /** What the switch did, including the requests it sent to the printer. */
 export function autoPrintMessage(enabled: boolean, authorized: number): string {
   if (!enabled) {

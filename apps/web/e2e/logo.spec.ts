@@ -9,7 +9,6 @@ const NAME = "The Spot Memories";
 
 // Proportions of the designer's files (viewBox), and the drawing inside them.
 const CANVAS_RATIO = 805.5 / 586.8;
-const DRAWING_SHARE = (805.5 - 80) / 805.5;
 
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
@@ -120,14 +119,13 @@ for (const size of [
  *   Given un emplacement où le logo complet ferait moins de 200 px
  *   Then la version sans "memories" ou l'icône est utilisée à la place
  */
-test("panneau opérateur : version courte, au-dessus de sa taille minimale", async ({
-  page,
-}) => {
+// SCRUM-93: the panel's header, like the admin's bar, shows the icon beside the event's name.
+test("panneau opérateur : l'icône, au-dessus de 16 px", async ({ page }) => {
   await page.goto("/dev/operator-panel");
 
-  await expect(logo(page)).toHaveAttribute("src", /logo-court-couleur\.svg$/);
+  await expect(logo(page)).toHaveAttribute("src", /icone-couleur\.svg$/);
   const box = await logo(page).boundingBox();
-  expect(box!.width * DRAWING_SHARE).toBeGreaterThanOrEqual(120);
+  expect(box!.width).toBeGreaterThanOrEqual(16);
 });
 
 // SCRUM-66: on "Votre photo" itself, the printer status takes the icon's

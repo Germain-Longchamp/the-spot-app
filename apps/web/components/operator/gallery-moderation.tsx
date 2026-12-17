@@ -25,8 +25,11 @@ export function GalleryModeration({
   const [confirming, setConfirming] = useState<string | null>(null);
 
   return (
-    <section aria-labelledby="gallery-title" className="flex flex-col gap-3">
-      <h2 id="gallery-title" className="text-lg font-semibold">
+    <section
+      aria-labelledby="gallery-title"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4"
+    >
+      <h2 id="gallery-title" className="text-lg font-bold">
         Galerie
       </h2>
       <p className="text-sm text-muted">
@@ -39,16 +42,16 @@ export function GalleryModeration({
       </p>
 
       {photos.length === 0 ? (
-        <p className="rounded-2xl bg-surface p-4 text-center text-muted shadow-card">
+        <p className="rounded-xl bg-background p-4 text-center text-muted">
           Aucune photo publiée pour le moment.
         </p>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-5">
           {photos.map((photo) => (
             <li
               key={photo.id}
               data-testid="gallery-photo"
-              className="flex flex-col gap-2 rounded-2xl bg-surface p-2 shadow-card"
+              className="flex flex-col gap-2 rounded-xl border border-divider bg-background p-2"
             >
               {photo.thumbUrl ? (
                 // Signed URLs expire within minutes: there is nothing to optimize.
