@@ -13,6 +13,7 @@ import type {
 } from "@/components/admin/ambiance-picker";
 import type { FrameTitleLockOutcome } from "@/components/admin/frame-title-lock-toggle";
 import type { PhotoFiltersOutcome } from "@/components/admin/photo-filters-toggle";
+import type { PhotoImportOutcome } from "@/components/admin/photo-import-toggle";
 import { FrameTitleForm, type FrameTitleOutcome } from "@/components/admin/frame-title-form";
 import { EVENT_TABS, eventHref, freshLinkKey, LIST_VIEW_KEY, type EventTab } from "@/components/admin/nav";
 import { OperatorLink, type ResetOutcome } from "@/components/admin/operator-link";
@@ -38,6 +39,7 @@ export interface SheetActions {
   onOfferedAmbiances: (eventId: string, ambiances: string[]) => Promise<OfferedAmbiancesOutcome>;
   onAmbianceImage: (eventId: string, form: FormData) => Promise<AmbianceImageOutcome>;
   onPhotoFilters: (eventId: string, enabled: boolean) => Promise<PhotoFiltersOutcome>;
+  onPhotoImport: (eventId: string, enabled: boolean) => Promise<PhotoImportOutcome>;
   onFrameTitleLock: (eventId: string, locked: boolean) => Promise<FrameTitleLockOutcome>;
   onExport: (eventId: string) => Promise<ExportOutcome>;
   onPurge: (eventId: string, confirmName: string) => Promise<PurgeOutcome>;
@@ -142,6 +144,7 @@ export function EventSheet({
                 onSaveOffered={(ids) => refreshing(() => actions.onOfferedAmbiances(event.id, ids))()}
                 onSaveImage={(form) => refreshing(() => actions.onAmbianceImage(event.id, form))()}
                 onSavePhotoFilters={(enabled) => refreshing(() => actions.onPhotoFilters(event.id, enabled))()}
+                onSavePhotoImport={(enabled) => refreshing(() => actions.onPhotoImport(event.id, enabled))()}
                 onSaveTitleLock={(locked) => refreshing(() => actions.onFrameTitleLock(event.id, locked))()}
               />
             )}

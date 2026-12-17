@@ -1,6 +1,6 @@
 # The Spot — instructions pour Claude Code
 
-Web app photobooth pour événements (salons, mariages) : l'invité scanne un QR code, prend une photo dans l'application (pas d'import depuis le téléphone, SCRUM-73), l'ajoute à une galerie (option) et lance une impression. Une équipe sur place contrôle les impressions. Parcours visé : « je scanne → je prends → c'est imprimé ».
+Web app photobooth pour événements (salons, mariages) : l'invité scanne un QR code, prend une photo dans l'application (import depuis le téléphone seulement si l'événement l'autorise, SCRUM-92), l'ajoute à une galerie (option) et lance une impression. Une équipe sur place contrôle les impressions. Parcours visé : « je scanne → je prends → c'est imprimé ».
 
 Product Owner et relecteur : Germain (ancien développeur fullstack web, il lit et comprend le code). Tu codes, il relit et tranche.
 
@@ -103,7 +103,7 @@ the-spot/
 
 - Agent d'impression (2026-12-10) : un agent sert un seul événement. D'abord choisi au lancement de `start.sh` (SCRUM-76), puis « postes d'impression » (SCRUM-77) assignés depuis l'admin, avec un jeton de poste à la place de la clé serveur (voir `docs/02-decisions.md`)
 - Photo entière partout (SCRUM-79, 2026-12-10) : texte et police gardés sur la photo, page entière fabriquée une fois par le serveur avec le code de l'agent ; galerie, opérateur et export la montrent, l'export ne contient qu'elle
-- Plus d'import de photo (SCRUM-73, 2026-12-09) : seule la caméra de l'application, sans solution de secours ; en cas de caméra indisponible, un message et « Réessayer »
+- Import de photo en option par événement (SCRUM-92, 2026-12-17, revient sur SCRUM-73) : désactivé par défaut, activé depuis l'admin ; un lien texte discret sous « Prendre une photo », jamais un bouton de même poids
 
 ## Points ouverts (à ne pas trancher seul)
 

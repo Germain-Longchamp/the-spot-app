@@ -30,14 +30,16 @@ function stateForError(error: unknown): CameraState {
 interface Props {
   onCapture: (photo: Blob) => void;
   onCancel: () => void;
+  /** SCRUM-92: the event allows importing a photo, offered when the camera fails. */
+  onImport?: () => void;
 }
 
 /**
- * The only way to get a photo (SCRUM-73, Germain 2026-12-09): no import, the
- * prints are of photos taken at the event. When the camera cannot start, the
- * guest reads how to fix it and tries again.
+ * The main way to get a photo (SCRUM-73, Germain 2026-12-09). When the camera
+ * cannot start, the guest reads how to fix it and tries again; if the event
+ * allows importing (SCRUM-92), a link offers a photo from the phone too.
  */
-export function Camera({ onCapture, onCancel }: Props) {
+export function Camera({ onCapture, onCancel, onImport }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<CameraState>("starting");
   const [facing, setFacing] = useState<Facing>("environment");
@@ -124,9 +126,20 @@ export function Camera({ onCapture, onCancel }: Props) {
         back={{ label: "Retour", onClick: onCancel }}
         title="Caméra indisponible"
         footer={
-          <Button icon={<RefreshIcon size={20} />} onClick={() => setAttempt((n) => n + 1)}>
-            Réessayer
-          </Button>
+          <>
+            <Button icon={<RefreshIcon size={20} />} onClick={() => setAttempt((n) => n + 1)}>
+              Réessayer
+            </Button>
+            {onImport && (
+              <button
+                type="button"
+                onClick={onImport}
+                className="min-h-11 self-center px-3 text-sm font-semibold text-accent underline underline-offset-4"
+              >
+                ou importer depuis vos photos
+              </button>
+            )}
+          </>
         }
       >
         <ErrorMessage>{messages[state]}</ErrorMessage>

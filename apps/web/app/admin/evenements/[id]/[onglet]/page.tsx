@@ -7,6 +7,7 @@ import {
   setFrameAmbianceAction,
   setOfferedAmbiancesAction,
   setPhotoFiltersAction,
+  setPhotoImportAction,
   setFrameTitleLockAction,
   setFrameTitleAction,
 } from "@/app/admin/actions";
@@ -29,6 +30,7 @@ const actions = {
   onOfferedAmbiances: setOfferedAmbiancesAction,
   onAmbianceImage: setAmbianceImageAction,
   onPhotoFilters: setPhotoFiltersAction,
+  onPhotoImport: setPhotoImportAction,
   onFrameTitleLock: setFrameTitleLockAction,
   onExport: exportPhotosAction,
   onPurge: purgeEventAction,

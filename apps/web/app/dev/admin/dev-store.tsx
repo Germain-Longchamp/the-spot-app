@@ -39,6 +39,7 @@ function demoEvent(): AdminEvent {
     frameFont: "inter",
     frameStyle: { ...DEFAULT_STYLE },
     photoFilters: true,
+    photoImport: false,
     frameTitleLocked: false,
     frameAmbiance: "classique",
     offeredAmbiances: [],
@@ -67,6 +68,7 @@ function otherEvents(): AdminEvent[] {
       frameFont: "inter",
       frameStyle: { ...DEFAULT_STYLE },
       photoFilters: true,
+      photoImport: false,
       frameTitleLocked: false,
       frameAmbiance: "classique",
       offeredAmbiances: [],
@@ -134,6 +136,8 @@ interface Modes {
   /** ?fond=reseau: the first image does not reach the server (SCRUM-85). */
   fond: string | null;
   filtres: string | null;
+  /** ?import=refus: the session has expired; ?import=reseau: not saved. */
+  import: string | null;
   verrou: string | null;
   evenement: string | null;
   evenements: string | null;
@@ -171,6 +175,7 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
       ambiance: params.get("ambiance"),
       fond: params.get("fond"),
       filtres: params.get("filtres"),
+      import: params.get("import"),
       verrou: params.get("verrou"),
       evenement: params.get("evenement"),
       evenements: params.get("evenements"),
@@ -196,6 +201,7 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
   const [offeredCalls, setOfferedCalls] = useState<string[]>([]);
   const [imageCalls, setImageCalls] = useState<string[]>([]);
   const [filterCalls, setFilterCalls] = useState<string[]>([]);
+  const [importCalls, setImportCalls] = useState<string[]>([]);
   const [lockCalls, setLockCalls] = useState<string[]>([]);
   const imageFailures = useRef(0);
   const [purges, setPurges] = useState(0);
@@ -227,6 +233,7 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
           frameFont: "inter",
           frameStyle: { ...DEFAULT_STYLE },
           photoFilters: true,
+          photoImport: false,
           frameTitleLocked: false,
           frameAmbiance: "classique",
           offeredAmbiances: [],
@@ -308,6 +315,14 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
           update(eventId, { photoFilters: enabled });
           return { kind: "applied", photoFilters: enabled };
         },
+        async onPhotoImport(eventId, enabled) {
+          await wait(200);
+          if (modes.import === "refus") return { kind: "denied" };
+          if (modes.import === "reseau") return { kind: "error" };
+          setImportCalls((list) => [...list, String(enabled)]);
+          update(eventId, { photoImport: enabled });
+          return { kind: "applied", photoImport: enabled };
+        },
         /** ?verrou=refus: the session has expired. */
         async onFrameTitleLock(eventId, locked) {
           await wait(200);
@@ -369,6 +384,7 @@ export function DevAdminStore({ children }: { children: ReactNode }) {
       <p data-testid="offered-calls" className="sr-only">{offeredCalls.join("|")}</p>
       <p data-testid="ambiance-image-calls" className="sr-only">{imageCalls.join("|")}</p>
       <p data-testid="photo-filters-calls" className="sr-only">{filterCalls.join("|")}</p>
+      <p data-testid="photo-import-calls" className="sr-only">{importCalls.join("|")}</p>
       <p data-testid="frame-title-lock-calls" className="sr-only">{lockCalls.join("|")}</p>
       <AdminShell base="/dev/admin" email="equipe@example.com" onSignOut={() => undefined}>
         {children}
