@@ -30,6 +30,12 @@ const jobs = sortJobs([
   job("stuck", "STUCK", 4),
 ]);
 
+// ?many: twenty requests waiting, to scroll a long queue (SCRUM-93).
+const many = sortJobs([
+  ...jobs,
+  ...Array.from({ length: 18 }, (_, i) => job(`many-${i}`, "PENDING", 10 + i)),
+]);
+
 function Panel() {
   const params = useSearchParams();
   const [snapshot, setSnapshot] = useState<PanelSnapshot>({
@@ -58,7 +64,9 @@ function Panel() {
       ? []
       : params.has("auto")
         ? jobs.map((j) => (j.status === "PENDING" ? { ...j, authorized: true } : j))
-        : jobs,
+        : params.has("many")
+          ? many
+          : jobs,
     gallery: params.has("empty")
       ? []
       : [

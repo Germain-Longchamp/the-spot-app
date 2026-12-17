@@ -42,7 +42,7 @@ test.describe("écran", () => {
     const failed = jobs(page).filter({ hasText: "Échec" });
     const done = jobs(page).filter({ hasText: "Imprimée" });
 
-    await expect(pending.getByRole("button", { name: "Lancer" })).toBeVisible();
+    await expect(pending.getByRole("button", { name: "Imprimer" })).toBeVisible();
     await expect(pending.getByRole("button", { name: "Annuler" })).toBeVisible();
     await expect(
       failed.getByRole("button", { name: "Réessayer" })
@@ -54,7 +54,7 @@ test.describe("écran", () => {
   test("une action affiche sa réponse", async ({ page }) => {
     await page.goto("/dev/operator-panel");
 
-    await page.getByRole("button", { name: "Lancer" }).first().click();
+    await page.getByRole("button", { name: "Imprimer" }).first().click();
 
     await expect(page.getByRole("status")).toContainText("start");
   });
@@ -63,10 +63,10 @@ test.describe("écran", () => {
     await page.goto("/dev/operator-panel");
 
     await page.getByRole("button", { name: "Mettre en pause" }).click();
-    await expect(page.getByText("Impressions en pause")).toBeVisible();
+    await expect(page.getByText("Impressions en pause : les invités")).toBeVisible();
 
     await page.getByRole("button", { name: "Reprendre les impressions" }).click();
-    await expect(page.getByText("Impressions en pause")).toHaveCount(0);
+    await expect(page.getByText("Impressions en pause : les invités")).toHaveCount(0);
   });
 
   test("imprimante hors ligne : c'est visible", async ({ page }) => {
@@ -114,7 +114,7 @@ test.describe("vues (SCRUM-48)", () => {
     await page.goto("/dev/operator-panel");
 
     await expect(tab(page, /Impressions/)).toHaveAttribute("aria-selected", "true");
-    const queue = page.getByRole("region", { name: "File d'attente" });
+    const queue = page.getByRole("region", { name: "À imprimer" });
     await expect(queue.getByTestId("job")).toHaveCount(2);
     await expect(queue.getByLabel("Position 1")).toBeVisible();
     await expect(queue.getByTestId("job").first()).toContainText("Prochaine à imprimer");
@@ -200,7 +200,7 @@ test.describe("vues (SCRUM-48)", () => {
     const done = jobs(page).filter({ hasText: "Imprimée" });
 
     await expect(done).toBeHidden();
-    await page.getByText("Historique (2)").click();
+    await page.getByText("Historique · 2 tirages").click();
     await expect(done).toBeVisible();
   });
 

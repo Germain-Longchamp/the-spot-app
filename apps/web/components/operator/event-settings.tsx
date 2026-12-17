@@ -1,101 +1,150 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import {
+  SettingError,
+  SettingsSection,
+  SettingsTab,
+  useSettingFeedback,
+} from "@/components/admin/settings-section";
 import { GuestAccess } from "@/components/operator/guest-access";
-import type { OperatorAction } from "@/lib/operator/actions";
+import { Button } from "@/components/ui/button";
+import { actionFailed, OperatorAction } from "@/lib/operator/actions";
 import type { PanelSnapshot } from "@/lib/operator/panel";
+
+type Act = (action: OperatorAction) => Promise<string>;
 
 interface Props {
   snapshot: PanelSnapshot;
   disabled: boolean;
-  onAction: (action: OperatorAction) => void;
+  onAction: Act;
 }
 
-/** What is set once or twice a day: guests' access, gallery, print limit, closing. */
+/**
+ * What is set once or twice a day, in titled sections like the admin's Tirage
+ * tab (SCRUM-93): guests' access, gallery, print limit, closing.
+ */
 export function EventSettings({ snapshot, disabled, onAction }: Props) {
-  const [limit, setLimit] = useState(
-    snapshot.printLimit === null ? "" : String(snapshot.printLimit),
-  );
-  const [limitError, setLimitError] = useState<string | null>(null);
-  const [confirmClose, setConfirmClose] = useState(false);
-  const { galleryEnabled: enabled, galleryVisible: visible } = snapshot;
-
-  function saveLimit() {
-    const text = limit.trim();
-    if (text === "") {
-      setLimitError(null);
-      onAction({ type: "print_limit", limit: null });
-      return;
-    }
-    const value = Number(text);
-    if (!Number.isInteger(value) || value < 0) {
-      setLimitError(
-        "Indiquez un nombre entier, ou laissez vide pour ne pas limiter.",
-      );
-      return;
-    }
-    setLimitError(null);
-    onAction({ type: "print_limit", limit: value });
-  }
-
   return (
     <section aria-labelledby="settings-title" className="flex flex-col gap-4">
       <h2 id="settings-title" className="text-lg font-semibold">
         Paramètres
       </h2>
 
-      <GuestAccess
-        accessPath={snapshot.accessPath}
-        shortCode={snapshot.shortCode}
-        eventOpen={snapshot.eventOpen}
-      />
+      <SettingsTab className="flex flex-col gap-4">
+        <SettingsSection
+          title="Accès des invités"
+          hint="À afficher près du photobooth : les invités scannent le QR code ou tapent le code."
+          testId="settings-access"
+        >
+          <GuestAccess
+            eventName={snapshot.eventName}
+            accessPath={snapshot.accessPath}
+            shortCode={snapshot.shortCode}
+            eventOpen={snapshot.eventOpen}
+          />
+        </SettingsSection>
 
-      <Card className="flex flex-col gap-3">
-        <h3 className="font-semibold">Accès à la galerie</h3>
-        <p data-testid="gallery-state" className="text-sm">
-          {!enabled
-            ? "Pas de galerie : les invités ne peuvent pas publier."
-            : visible
-              ? "Galerie ouverte : les invités la voient."
-              : "Galerie cachée : les invités peuvent publier, elle s'ouvrira plus tard."}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {enabled && (
-            <Button
-              disabled={disabled}
-              onClick={() =>
-                onAction({ type: "gallery", enabled: true, visible: !visible })
-              }
-            >
-              {visible ? "Cacher la galerie" : "Ouvrir la galerie aux invités"}
-            </Button>
-          )}
+        <SettingsSection
+          title="Accès à la galerie"
+          hint="Les photos que les invités choisissent de publier."
+          testId="settings-gallery"
+        >
+          <GallerySetting snapshot={snapshot} disabled={disabled} onAction={onAction} />
+        </SettingsSection>
+
+        <SettingsSection
+          title="Limite d'impressions"
+          hint="Pour tout l'événement. Laissez vide pour ne pas limiter."
+          testId="settings-limit"
+        >
+          <LimitSetting snapshot={snapshot} disabled={disabled} onAction={onAction} />
+        </SettingsSection>
+
+        <SettingsSection
+          title="Événement"
+          hint="Fermer l'événement arrête les entrées, les photos et les impressions."
+          testId="settings-event"
+        >
+          <EventOpenSetting snapshot={snapshot} disabled={disabled} onAction={onAction} />
+        </SettingsSection>
+      </SettingsTab>
+    </section>
+  );
+}
+
+/** Runs an action and shows « Enregistré » by the section's title when it went through. */
+function useSave(onAction: Act) {
+  const { saved } = useSettingFeedback();
+  return async (action: OperatorAction) => {
+    const message = await onAction(action);
+    if (!actionFailed(message)) saved();
+  };
+}
+
+function GallerySetting({ snapshot, disabled, onAction }: Props) {
+  const save = useSave(onAction);
+  const { galleryEnabled: enabled, galleryVisible: visible } = snapshot;
+  return (
+    <>
+      <p data-testid="gallery-state" className="text-sm">
+        {!enabled
+          ? "Pas de galerie : les invités ne peuvent pas publier."
+          : visible
+            ? "Galerie ouverte : les invités la voient."
+            : "Galerie cachée : les invités peuvent publier, elle s'ouvrira plus tard."}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {enabled && (
           <Button
-            variant="secondary"
             disabled={disabled}
-            onClick={() =>
-              onAction({
-                type: "gallery",
-                enabled: !enabled,
-                visible: enabled ? false : visible,
-              })
-            }
+            onClick={() => save({ type: "gallery", enabled: true, visible: !visible })}
           >
-            {enabled ? "Désactiver la galerie" : "Activer la galerie"}
+            {visible ? "Cacher la galerie" : "Ouvrir la galerie aux invités"}
           </Button>
-        </div>
-      </Card>
+        )}
+        <Button
+          variant="secondary"
+          disabled={disabled}
+          onClick={() =>
+            save({ type: "gallery", enabled: !enabled, visible: enabled ? false : visible })
+          }
+        >
+          {enabled ? "Désactiver la galerie" : "Activer la galerie"}
+        </Button>
+      </div>
+    </>
+  );
+}
 
-      <Card className="flex flex-col gap-3">
+function LimitSetting({ snapshot, disabled, onAction }: Props) {
+  const save = useSave(onAction);
+  const [limit, setLimit] = useState(snapshot.printLimit === null ? "" : String(snapshot.printLimit));
+  const [error, setError] = useState<string | null>(null);
+  const used = snapshot.jobs.filter((job) => job.status !== "CANCELLED").length;
+
+  function submit() {
+    const text = limit.trim();
+    if (text === "") {
+      setError(null);
+      void save({ type: "print_limit", limit: null });
+      return;
+    }
+    const value = Number(text);
+    if (!Number.isInteger(value) || value < 0) {
+      setError("Indiquez un nombre entier, ou laissez vide pour ne pas limiter.");
+      return;
+    }
+    setError(null);
+    void save({ type: "print_limit", limit: value });
+  }
+
+  return (
+    <>
+      <div className="flex flex-col gap-1.5">
         <label htmlFor="print-limit" className="font-semibold">
           Nombre maximal d&apos;impressions
         </label>
-        <p className="text-sm text-muted">
-          Laissez vide pour ne pas limiter. La limite vaut pour les prochaines
-          demandes ; celles déjà faites ne changent pas.
-        </p>
         <div className="flex flex-wrap gap-2">
           <input
             id="print-limit"
@@ -104,70 +153,74 @@ export function EventSettings({ snapshot, disabled, onAction }: Props) {
             onChange={(event) => setLimit(event.target.value)}
             className="min-h-[52px] w-32 rounded-2xl border border-border bg-background px-4 text-base"
           />
-          <Button disabled={disabled} onClick={saveLimit}>
+          <Button disabled={disabled} onClick={submit}>
             Enregistrer la limite
           </Button>
         </div>
-        {limitError && (
-          <p role="alert" className="text-sm text-danger">
-            {limitError}
-          </p>
-        )}
-      </Card>
+      </div>
+      <SettingError text={error} />
+      <p className="text-sm text-muted">
+        {snapshot.printLimit === null
+          ? `${used} ${used > 1 ? "demandes" : "demande"} pour l'instant, sans limite.`
+          : `${used} ${used > 1 ? "demandes" : "demande"} sur ${snapshot.printLimit} pour l'instant.`}{" "}
+        La limite vaut pour les prochaines demandes ; celles déjà faites ne changent pas.
+      </p>
+    </>
+  );
+}
 
-      <Card className="flex flex-col gap-3">
-        <h3 className="font-semibold">Événement</h3>
-        <p className="text-sm text-muted">
-          {snapshot.eventOpen
-            ? "Ouvert : les invités peuvent entrer, envoyer des photos et imprimer."
-            : "Fermé : plus personne ne peut entrer, envoyer de photo ni imprimer."}
-        </p>
-        {snapshot.eventOpen ? (
-          confirmClose ? (
-            <div
-              role="alertdialog"
-              aria-label="Confirmer la fermeture"
-              className="flex flex-col gap-2 rounded-xl bg-accent-soft p-3"
-            >
-              <p className="text-sm">
-                Fermer l&apos;événement ? Les invités ne pourront plus entrer,
-                envoyer de photo ni imprimer. Vous pourrez le rouvrir.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  disabled={disabled}
-                  onClick={() => {
-                    setConfirmClose(false);
-                    onAction({ type: "close" });
-                  }}
-                >
-                  Fermer l&apos;événement
-                </Button>
-                <Button variant="secondary" onClick={() => setConfirmClose(false)}>
-                  Laisser ouvert
-                </Button>
-              </div>
+function EventOpenSetting({ snapshot, disabled, onAction }: Props) {
+  const save = useSave(onAction);
+  const [confirming, setConfirming] = useState(false);
+
+  return (
+    <>
+      <p className="text-sm">
+        {snapshot.eventOpen
+          ? "Ouvert : les invités peuvent entrer, envoyer des photos et imprimer."
+          : "Fermé : plus personne ne peut entrer, envoyer de photo ni imprimer."}
+      </p>
+      {snapshot.eventOpen ? (
+        confirming ? (
+          <div
+            role="alertdialog"
+            aria-label="Confirmer la fermeture"
+            className="flex flex-col gap-2 rounded-xl bg-accent-soft p-3"
+          >
+            <p className="text-sm">
+              Fermer l&apos;événement ? Les invités ne pourront plus entrer, envoyer de photo ni
+              imprimer. Vous pourrez le rouvrir.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                disabled={disabled}
+                onClick={() => {
+                  setConfirming(false);
+                  void save({ type: "close" });
+                }}
+              >
+                Fermer l&apos;événement
+              </Button>
+              <Button variant="secondary" onClick={() => setConfirming(false)}>
+                Laisser ouvert
+              </Button>
             </div>
-          ) : (
-            <Button
-              variant="secondary"
-              disabled={disabled}
-              onClick={() => setConfirmClose(true)}
-              className="self-start"
-            >
-              Fermer l&apos;événement…
-            </Button>
-          )
+          </div>
         ) : (
           <Button
+            variant="secondary"
             disabled={disabled}
-            onClick={() => onAction({ type: "reopen" })}
+            onClick={() => setConfirming(true)}
             className="self-start"
           >
-            Rouvrir l&apos;événement
+            Fermer l&apos;événement…
           </Button>
-        )}
-      </Card>
-    </section>
+        )
+      ) : (
+        <Button disabled={disabled} onClick={() => void save({ type: "reopen" })} className="self-start">
+          Rouvrir l&apos;événement
+        </Button>
+      )}
+    </>
   );
 }

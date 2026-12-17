@@ -15,52 +15,51 @@ test.describe("panneau opérateur", () => {
   /**
    * Scenario: Un nouvel événement démarre en manuel
    *   When l'opérateur ouvre son panneau
-   *   Then le mode affiché est « Validation de chaque tirage »
+   *   Then le mode affiché est « Je valide chaque tirage »
    */
   test("le mode actuel est visible, validation par défaut", async ({ page }) => {
     await page.goto("/dev/operator-panel");
 
-    await expect(mode(page).getByRole("radio", { name: "Validation de chaque tirage" })).toHaveAttribute(
+    await expect(mode(page).getByRole("radio", { name: "Je valide chaque tirage" })).toHaveAttribute(
       "aria-checked",
       "true"
     );
-    await expect(mode(page).getByRole("radio", { name: "Impression automatique" })).toHaveAttribute(
+    await expect(mode(page).getByRole("radio", { name: "Automatique" })).toHaveAttribute(
       "aria-checked",
       "false"
     );
-    await expect(page.getByTestId("auto-print-help")).toHaveText("Chaque demande attend que vous la lanciez.");
-    await expect(page.getByText("Impression automatique : les photos partent sans validation.")).toHaveCount(0);
+    await expect(page.getByTestId("auto-print-help")).toHaveText("Chaque demande attend que vous l'imprimiez.");
   });
 
   test("passer en automatique : l'équipe est prévenue que les photos ne sont pas vues", async ({ page }) => {
     await page.goto("/dev/operator-panel");
 
-    await mode(page).getByRole("radio", { name: "Impression automatique" }).click();
+    await mode(page).getByRole("radio", { name: "Automatique" }).click();
 
     await expect(page.getByRole("status")).toContainText("auto_print true");
-    await expect(mode(page).getByRole("radio", { name: "Impression automatique" })).toHaveAttribute(
+    await expect(mode(page).getByRole("radio", { name: "Automatique" })).toHaveAttribute(
       "aria-checked",
       "true"
     );
     await expect(page.getByTestId("auto-print-help")).toContainText("sans être vues par l'équipe");
-    // Stays in the header, whatever the view.
+    // SCRUM-93: stays in the state block, whatever the view.
     await page.getByRole("tab", { name: "Paramètres" }).click();
-    await expect(page.getByText("Impression automatique : les photos partent sans validation.")).toBeVisible();
+    await expect(page.getByTestId("auto-print-help")).toContainText("sans être vues par l'équipe");
   });
 
   test("toucher le mode déjà choisi n'envoie rien", async ({ page }) => {
     await page.goto("/dev/operator-panel?auto");
 
-    await mode(page).getByRole("radio", { name: "Impression automatique" }).click();
+    await mode(page).getByRole("radio", { name: "Automatique" }).click();
 
     await expect(page.getByText("Action de test")).toHaveCount(0);
   });
 
-  test("en automatique : plus de bouton Lancer, l'annulation reste possible", async ({ page }) => {
+  test("en automatique : plus de bouton Imprimer, l'annulation reste possible", async ({ page }) => {
     await page.goto("/dev/operator-panel?auto");
-    const queue = page.getByRole("region", { name: "File d'attente" });
+    const queue = page.getByRole("region", { name: "À imprimer" });
 
-    await expect(queue.getByRole("button", { name: "Lancer" })).toHaveCount(0);
+    await expect(queue.getByRole("button", { name: "Imprimer" })).toHaveCount(0);
     await expect(queue.getByTestId("job").first()).toContainText("Lancement en cours");
     await expect(queue.getByTestId("job").nth(1)).toContainText("Validée, partira à son tour");
     await expect(queue.getByRole("button", { name: "Annuler" })).toHaveCount(2);
