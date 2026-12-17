@@ -88,6 +88,7 @@ export function GuestFlow({ event, guestId, token }: Props) {
           galleryHref={galleryHref}
           onDone={home}
           onAnother={() => setScreen({ name: "camera" })}
+          onOpenPrints={openPrints}
         />
       )}
 
