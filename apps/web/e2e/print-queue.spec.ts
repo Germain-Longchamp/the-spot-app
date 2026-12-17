@@ -106,10 +106,11 @@ test("toucher la miniature affiche le tirage en grand, fermer ramène à la file
   await mockAlbum(page, {
     photos: [{ id: "a" }, { id: "b" }],
     jobs: [
-      { ...fakeJob("j1", "PENDING", "a"), frame_line1: "Salon démo" },
+      // The latest request comes first (SCRUM-94).
+      { ...fakeJob("j1", "PENDING", "a", "2026-11-06T13:45:00.000Z"), frame_line1: "Salon démo" },
       fakeJob("j2", "PENDING", "b", "2026-11-06T13:40:00.000Z"),
     ],
-    ahead: { a: 0, b: 1 },
+    ahead: { a: 1, b: 0 },
   });
   await openPrints(page);
 

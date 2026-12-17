@@ -93,14 +93,14 @@ export function printsSummary(items: AlbumItem[]): string {
     .join(" · ");
 }
 
-/** The prints page order: ready, problem, printing, then the queue in its order. */
+/**
+ * The prints page order (SCRUM-94, Germain's decision of 2026-12-17): the
+ * latest request first, whatever its state; a reprint goes back to the top.
+ * Each card still says its place in the real queue. Same time: input order.
+ */
 export function sortPrints(items: AlbumItem[]): AlbumItem[] {
-  return [...items].sort(
-    (a, b) =>
-      rank(a) - rank(b) ||
-      (a.print?.status === "PENDING"
-        ? a.print.createdAt.localeCompare(b.print!.createdAt)
-        : b.print!.createdAt.localeCompare(a.print!.createdAt))
+  return [...items].sort((a, b) =>
+    (b.print?.createdAt ?? "").localeCompare(a.print?.createdAt ?? "")
   );
 }
 
