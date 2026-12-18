@@ -206,7 +206,7 @@ test("impression automatique : la demande est dans la file, sans validation", as
  * Scenario: Fin du parcours
  *   Then j'arrive sur un écran de confirmation
  *   And je suis l'avancement de mon impression en étapes, avec l'état de l'imprimante
- *   And les boutons "Prendre une autre photo" et "Retour à l'accueil" sont visibles sans défilement
+ *   And "Retour à l'accueil" est visible sans défilement (2026-12-18 : plus de "Prendre une autre photo")
  */
 test("fin du parcours : confirmation, suivi en étapes, sorties visibles", async ({ page }) => {
   await openReview(page);
@@ -217,7 +217,6 @@ test("fin du parcours : confirmation, suivi en étapes, sorties visibles", async
   await expect(page.getByRole("list", { name: "Étapes de l'impression" })).toBeVisible();
   await expect(page.getByTestId("my-prints")).toContainText("En attente de validation par l'équipe");
   await expect(page.getByTestId("printer-status")).toBeVisible();
-  await inView(page, page.getByRole("button", { name: "Prendre une autre photo" }));
   await inView(page, page.getByRole("button", { name: "Retour à l'accueil" }));
   await expect(page.locator("body")).not.toContainText(/PENDING|PRINTING|STUCK/);
 });
@@ -231,9 +230,9 @@ test("« Retour à l'accueil » ramène à l'accueil", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Prendre une photo" })).toBeVisible();
 });
 
-test("« Prendre une autre photo » ouvre directement la caméra", async ({ page }) => {
+test("« Prendre une autre photo » (photo gardée pour plus tard) ouvre directement la caméra", async ({ page }) => {
   await openReview(page);
-  await page.getByRole("button", { name: "Imprimer", exact: true }).click();
+  await page.getByRole("button", { name: "Garder pour plus tard" }).click();
 
   await page.getByRole("button", { name: "Prendre une autre photo" }).click();
 
@@ -247,15 +246,16 @@ test("« Prendre une autre photo » ouvre directement la caméra", async ({ page
 /**
  * SCRUM-63: the confirmation leads to the gallery, where the guest's photos are.
  */
-test("la confirmation mène à la galerie", async ({ page }) => {
+// Germain, 2026-12-18: after « Imprimer », only the queue and home remain.
+test("après l'impression : seulement la file d'attente et l'accueil", async ({ page }) => {
   await openReview(page);
-  await page.route("**/rest/v1/gallery_photos?**", (route) => json(route, []));
   await page.getByRole("button", { name: "Imprimer", exact: true }).click();
 
-  await page.getByRole("link", { name: "Voir la galerie" }).click();
-
-  await expect(page).toHaveURL(/\/galerie$/);
-  await expect(page.getByRole("heading", { name: "Galerie", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "C'est parti pour l'impression !" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Voir la file d'attente" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retour à l'accueil" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Voir la galerie/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Prendre une autre photo" })).toHaveCount(0);
 });
 
 test("valider sans imprimer, puis imprimer depuis la confirmation", async ({ page }) => {

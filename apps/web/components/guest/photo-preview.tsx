@@ -315,30 +315,22 @@ export function PhotoPreview({
       <Screen
         stepKey={printed ? "printed" : "saved"}
         footer={
-          <>
-            <Button icon={<CameraIcon size={20} />} onClick={onAnother ?? onDone}>
-              Prendre une autre photo
+          printed ? (
+            // Germain, 2026-12-18: after « Imprimer », the guest waits for the
+            // print; one action left at the bottom, the queue is a link above.
+            <Button variant="secondary" onClick={onDone}>
+              Retour à l&apos;accueil
             </Button>
-            {printed && onOpenPrints ? (
-              <>
-                {/* SCRUM-95: the queue in one tap; home becomes a plain link. */}
-                <Button variant="secondary" icon={<PrinterIcon size={20} />} onClick={onOpenPrints}>
-                  Voir la file d&apos;attente
-                </Button>
-                <button
-                  type="button"
-                  onClick={onDone}
-                  className="min-h-11 self-center px-3 font-semibold text-accent underline"
-                >
-                  Retour à l&apos;accueil
-                </button>
-              </>
-            ) : (
+          ) : (
+            <>
+              <Button icon={<CameraIcon size={20} />} onClick={onAnother ?? onDone}>
+                Prendre une autre photo
+              </Button>
               <Button variant="secondary" onClick={onDone}>
                 Retour à l&apos;accueil
               </Button>
-            )}
-          </>
+            </>
+          )
         }
       >
         <div className="flex flex-col items-center gap-3 pt-2 text-center">
@@ -366,6 +358,16 @@ export function PhotoPreview({
                 the request shows up in the tracking below. */}
             <PrinterStatus eventId={eventId} />
             <MyPrints eventId={eventId} photoId={photoId} showPrinterStatus={false} />
+            {onOpenPrints && (
+              <button
+                type="button"
+                onClick={onOpenPrints}
+                className="inline-flex min-h-11 items-center gap-1.5 self-center px-3 text-sm font-semibold text-accent underline underline-offset-4"
+              >
+                <PrinterIcon size={18} />
+                Voir la file d&apos;attente
+              </button>
+            )}
           </div>
         ) : (
           <div className="flex flex-col gap-3">
@@ -384,7 +386,7 @@ export function PhotoPreview({
 
         {url && <Polaroid src={url} frame={frame} backgroundSrc={look.backgroundSrc} small />}
 
-        {galleryHref && (
+        {galleryHref && !printed && (
           <div className="flex justify-center">
             <Link
               href={galleryHref}
@@ -699,8 +701,7 @@ function FrameTextEditor({
     label: string,
     value: string,
     onChange: (value: string) => void,
-    hint: string,
-    autoFocus = false
+    hint: string
   ) => (
     <label className="flex flex-col gap-1 text-sm font-semibold">
       {label}
@@ -710,7 +711,6 @@ function FrameTextEditor({
           onChange={(event) => onChange(stripUnprintable(event.target.value))}
           maxLength={MAX_LINE}
           placeholder={hint}
-          autoFocus={autoFocus}
           enterKeyHint="done"
           onKeyDown={(event) => {
             if (event.key === "Enter") onDone();
@@ -746,9 +746,9 @@ function FrameTextEditor({
           <span className="text-xs font-normal text-muted">Choisi par l&apos;organisateur</span>
         </div>
       ) : (
-        field("Votre petit mot", line1, onLine1, placeholder, true)
+        field("Votre petit mot", line1, onLine1, placeholder)
       )}
-      {field("Deuxième ligne (facultative)", line2, onLine2, "Par exemple une date", titleLocked)}
+      {field("Deuxième ligne (facultative)", line2, onLine2, "Par exemple une date")}
     </div>
   );
 
