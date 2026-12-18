@@ -368,7 +368,9 @@ test.describe("panneau opérateur", () => {
   ]) {
     test(`la pastille de l'équipe donne la cause : ${text}`, async ({ page }) => {
       await page.goto(`/dev/operator-panel?${query}`);
-      await expect(page.getByTestId("printer-status")).toHaveText(text);
+      // The « Imprimante » block: its label, the cause, then what to do.
+      await expect(page.getByTestId("printer-status")).toContainText(text);
+      await expect(page.getByTestId("printer-status-bar")).toHaveText(text);
     });
   }
 });
