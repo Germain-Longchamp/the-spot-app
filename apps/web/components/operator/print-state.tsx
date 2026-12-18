@@ -1,14 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
 import type { OperatorAction } from "@/lib/operator/actions";
-import { panelCounts, PanelSnapshot, PrinterDetail } from "@/lib/operator/panel";
+import { operatorPrinterText, panelCounts, PanelSnapshot, PrinterDetail } from "@/lib/operator/panel";
 
 interface Props {
   snapshot: PanelSnapshot;
-  /** The printer's line: here on the computer, in the top bar on a phone. */
-  printer: ReactNode | null;
   disabled: boolean;
   onAction: (action: OperatorAction) => void;
 }
@@ -18,56 +14,91 @@ interface Props {
  * that never moves (printer, counters, mode, pause), instead of banners that
  * push the queue down.
  */
-export function PrintState({ snapshot, printer, disabled, onAction }: Props) {
+export function PrintState({ snapshot, disabled, onAction }: Props) {
   const counts = panelCounts(snapshot.jobs);
   const cancelled = snapshot.jobs.filter((job) => job.status === "CANCELLED").length;
   const help = printerHelp(snapshot.printerOnline, snapshot.printer);
+  const online = snapshot.printerOnline;
 
   return (
     <>
-      {printer && (
-        <Block title="Imprimante" alert={!snapshot.printerOnline}>
-          {printer}
+      {/* The printer first, in colour: green when ready, red otherwise (UX rule 1). */}
+      <div
+        role="region"
+        aria-label="Imprimante"
+        data-testid="printer-status"
+        data-state={online ? "online" : "offline"}
+        aria-live="polite"
+        className={`flex items-start gap-3.5 rounded-[14px] border-2 p-[18px] ${
+          online ? "border-success/40 bg-success/5" : "border-danger bg-danger/5"
+        }`}
+      >
+        <span
+          aria-hidden
+          className={`mt-[5px] size-3.5 shrink-0 rounded-full ${online ? "bg-success" : "bg-danger"}`}
+        />
+        <div className="min-w-0">
+          <p className={`text-[13px] font-semibold uppercase tracking-wide ${online ? "text-success" : "text-danger"}`}>
+            Imprimante
+          </p>
+          <p className={`text-lg font-bold ${online ? "text-success" : "text-danger"}`}>
+            {operatorPrinterText(online, snapshot.printer)}
+          </p>
           {help && (
-            <p data-testid="printer-help" className="text-sm text-muted">
+            <p data-testid="printer-help" className="text-sm">
               {help}
             </p>
           )}
-        </Block>
-      )}
+        </div>
+      </div>
 
       {!snapshot.eventOpen && (
-        <p className="rounded-xl border border-danger bg-danger/10 px-4 py-3 text-sm font-semibold text-danger">
+        <p className="rounded-[14px] border-2 border-danger bg-danger/5 p-4 text-sm font-semibold text-danger">
           Événement fermé : les invités ne peuvent plus entrer, envoyer de photo ni imprimer.
         </p>
       )}
 
-      <Block title="Tirages">
-        <dl className="grid grid-cols-2 gap-2">
+      <section aria-label="Tirages" className="flex flex-col gap-4 rounded-[14px] border border-divider bg-surface p-[18px]">
+        <dl className="grid grid-cols-2 gap-2.5">
           <Counter label="À imprimer" value={counts.waiting} />
           <Counter label="À vérifier" value={counts.problems} alert={counts.problems > 0} />
           <Counter label="Imprimées" value={counts.done} />
           <Counter label="Annulées" value={cancelled} />
         </dl>
         <Gauge used={counts.used} limit={snapshot.printLimit} />
-      </Block>
+      </section>
 
       <ModeSwitch enabled={snapshot.autoPrint} disabled={disabled} onAction={onAction} />
 
-      <Block title={snapshot.paused ? "Impressions en pause" : "Impressions ouvertes"} alert={snapshot.paused}>
-        <p className="text-sm">
-          {snapshot.paused
-            ? "Impressions en pause : les invités ne peuvent plus en demander."
-            : "Les invités peuvent demander des impressions."}
-        </p>
-        <Button
-          variant={snapshot.paused ? "primary" : "secondary"}
+      <section
+        aria-label="Pause"
+        className={`flex flex-col gap-3 rounded-[14px] border p-[18px] ${
+          snapshot.paused ? "border-danger bg-danger/5" : "border-divider bg-surface"
+        }`}
+      >
+        <div>
+          <h2 className="text-[15px] font-bold">
+            {snapshot.paused ? "Impressions en pause" : "Impressions ouvertes"}
+          </h2>
+          <p className="mt-0.5 text-sm">
+            {snapshot.paused
+              ? "Impressions en pause : les invités ne peuvent plus en demander."
+              : "Les invités peuvent demander des impressions."}
+          </p>
+        </div>
+        <button
+          type="button"
           disabled={disabled}
           onClick={() => onAction({ type: snapshot.paused ? "resume" : "pause" })}
+          className={`min-h-12 rounded-[10px] border text-[15px] font-semibold transition-transform active:scale-[0.98] disabled:opacity-60 ${
+            snapshot.paused
+              ? "border-accent bg-accent text-on-accent"
+              : "border-divider bg-surface text-foreground hover:bg-accent-soft"
+          }`}
         >
           {snapshot.paused ? "Reprendre les impressions" : "Mettre en pause"}
-        </Button>
-      </Block>
+        </button>
+      </section>
     </>
   );
 }
@@ -93,35 +124,11 @@ export function printerHelp(online: boolean, detail?: PrinterDetail): string | n
   }
 }
 
-function Block({
-  title,
-  alert = false,
-  children,
-}: {
-  title: string;
-  alert?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      aria-label={title}
-      className={`flex flex-col gap-3 rounded-xl border bg-surface p-4 ${
-        alert ? "border-danger" : "border-border"
-      }`}
-    >
-      <h2 className={`text-sm font-bold uppercase tracking-wide ${alert ? "text-danger" : "text-muted"}`}>
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
 function Counter({ label, value, alert = false }: { label: string; value: number; alert?: boolean }) {
   return (
-    <div data-testid={`counter-${label}`} data-alert={alert} className={`rounded-lg px-3 py-2 ${alert ? "bg-danger/10" : "bg-background"}`}>
-      <dt className={`text-sm ${alert ? "font-semibold text-danger" : "text-muted"}`}>{label}</dt>
-      <dd className={`text-2xl font-bold ${alert ? "text-danger" : ""}`}>{value}</dd>
+    <div data-testid={`counter-${label}`} data-alert={alert} className={`rounded-[10px] px-3 py-2.5 ${alert ? "bg-danger/10" : "bg-background"}`}>
+      <dt className={`text-[13px] font-medium ${alert ? "text-danger" : "text-muted"}`}>{label}</dt>
+      <dd className={`text-[26px] font-bold leading-tight ${alert ? "text-danger" : ""}`}>{value}</dd>
     </div>
   );
 }
@@ -131,7 +138,7 @@ function Gauge({ used, limit }: { used: number; limit: number | null }) {
   const ratio = limit ? Math.min(1, used / limit) : 0;
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between gap-2 text-sm">
+      <div className="flex items-baseline justify-between gap-2 text-[13px]">
         <span className="text-muted">Demandes de l&apos;événement</span>
         <span data-testid="requests-used" className="font-semibold">
           {limit === null ? String(used) : `${used} / ${limit}`}
@@ -144,7 +151,7 @@ function Gauge({ used, limit }: { used: number; limit: number | null }) {
           aria-valuemin={0}
           aria-valuemax={limit}
           aria-valuenow={Math.min(used, limit)}
-          className="h-2 overflow-hidden rounded-full bg-background"
+          className="h-2 overflow-hidden rounded-full bg-divider/60"
         >
           <div
             className={`h-full rounded-full ${ratio >= 1 ? "bg-danger" : "bg-accent"}`}
@@ -174,7 +181,8 @@ function ModeSwitch({
     { auto: true, label: "Automatique" },
   ];
   return (
-    <Block title="Mode d'impression">
+    <section aria-label="Mode d'impression" className="flex flex-col gap-3 rounded-[14px] border border-divider bg-surface p-[18px]">
+      <h2 className="text-[15px] font-bold">Mode d&apos;impression</h2>
       <div
         role="radiogroup"
         aria-label="Mode d'impression"
@@ -192,8 +200,8 @@ function ModeSwitch({
               onClick={() => {
                 if (!selected) onAction({ type: "auto_print", enabled: auto });
               }}
-              className={`min-h-11 rounded-lg px-2 text-sm font-semibold disabled:opacity-60 ${
-                selected ? "bg-accent text-on-accent" : "text-foreground hover:bg-accent-soft"
+              className={`min-h-11 rounded-[9px] px-2 text-sm font-semibold disabled:opacity-60 ${
+                selected ? "bg-surface text-foreground shadow-card" : "text-muted hover:text-foreground"
               }`}
             >
               {label}
@@ -201,11 +209,11 @@ function ModeSwitch({
           );
         })}
       </div>
-      <p data-testid="auto-print-help" className="text-sm">
+      <p data-testid="auto-print-help" className="text-sm text-muted">
         {enabled
           ? "Les photos partent à l'impression dès la demande, sans être vues par l'équipe. Vous pouvez encore annuler une demande tant qu'elle n'a pas commencé."
           : "Chaque demande attend que vous l'imprimiez."}
       </p>
-    </Block>
+    </section>
   );
 }

@@ -35,7 +35,8 @@ test.describe("« Votre photo »", () => {
     await expect(page.getByTestId("frame-text-editor").getByRole("textbox")).toHaveCount(1);
 
     const line2 = page.getByLabel("Deuxième ligne (facultative)");
-    await expect(line2).toBeFocused();
+    // Germain, 2026-12-18: the panel opens without the keyboard.
+    await expect(line2).not.toBeFocused();
     await line2.pressSequentially("Pendaison");
     await expect(page.getByTestId("print-line2").first()).toHaveText(/Pendaison/i);
     await expect(page.getByTestId("print-line1").first()).toHaveText("Chez Léa & Tom");

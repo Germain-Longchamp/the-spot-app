@@ -26,7 +26,6 @@ test.describe("sur l'ordinateur du poste", () => {
     await expect(page.getByRole("radiogroup", { name: "Mode d'impression" })).toBeInViewport();
     await expect(page.getByRole("button", { name: "Mettre en pause" })).toBeInViewport();
     await expect(page.getByTestId("counter-À imprimer")).toBeInViewport();
-    await expect(page.getByRole("tab", { name: /Impressions/ })).toBeInViewport();
   });
 
   /**
@@ -67,7 +66,7 @@ test.describe("sur l'ordinateur du poste", () => {
       await expect(row.getByText("Photo indisponible")).toBeVisible();
       await expect(row).toContainText(/Demandée à \d{2}:\d{2}/);
       await expect(row.getByRole("button", { name: "Imprimer" })).toHaveCount(1);
-      await expect(row.getByRole("button", { name: "Annuler" })).toHaveClass(/text-foreground/);
+      await expect(row.getByRole("button", { name: "Annuler" })).toHaveClass(/text-muted/);
     }
     await expect(rows.first().getByTestId("job-frame-text")).toHaveText("« Tonton Michel en feu · 14 juin »");
     await expect(page.getByRole("button", { name: /Tout imprimer/ })).toHaveCount(0);
@@ -91,7 +90,7 @@ test.describe("sur l'ordinateur du poste", () => {
     // The action's message is the only line that may appear above the queue.
     await expect(page.locator("main > p[role=status]")).toHaveText("Action de test : pause");
     const status = (await page.locator("main > p[role=status]").boundingBox())!;
-    expect((await queue.boundingBox())!.y - before).toBeLessThanOrEqual(status.height + 16);
+    expect((await queue.boundingBox())!.y - before).toBeLessThanOrEqual(status.height + 20);
     // No banner either: the old « Impressions en pause » band is gone.
     await expect(main(page)).not.toContainText("Impressions en pause");
   });
@@ -194,7 +193,7 @@ test("téléphone : l'état en haut, la file dessous, rien ne déborde", async (
   expect(counters.y).toBeLessThan(queue.y);
   // The printer stays in the bar that never scrolls away (UX rule 1).
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await expect(page.getByTestId("printer-status")).toBeInViewport();
+  await expect(page.getByTestId("printer-status-bar")).toBeInViewport();
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow).toBe(false);

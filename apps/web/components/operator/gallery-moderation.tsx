@@ -27,7 +27,7 @@ export function GalleryModeration({
   return (
     <section
       aria-labelledby="gallery-title"
-      className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4"
+      className="flex flex-col gap-3 rounded-[14px] border border-divider bg-surface p-5"
     >
       <h2 id="gallery-title" className="text-lg font-bold">
         Galerie
