@@ -50,7 +50,7 @@ export function Screen({ back, title, children, footer, stepKey, fit = false, as
       <main
         key={stepKey}
         className={`flex flex-1 animate-screen-in flex-col gap-6 px-4 pt-2 ${
-          fit ? "min-h-0 gap-4 overflow-y-auto pb-4" : footer ? "pb-44" : "pb-8"
+          fit ? "min-h-0 gap-4 overflow-y-auto pb-4" : footer ? "pb-56" : "pb-8"
         }`}
       >
         {title && <h1 className="text-2xl font-semibold">{title}</h1>}
