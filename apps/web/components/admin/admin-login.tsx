@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Logo } from "@/components/ui/logo";
-import { createClient } from "@/lib/supabase/client";
+import { createAdminBrowserClient } from "@/lib/supabase/admin-browser";
 
 /** Email and password, checked by Supabase. Never says whether an email exists. */
 export function AdminLogin() {
@@ -21,7 +21,7 @@ export function AdminLogin() {
     setBusy(true);
     setError(null);
     try {
-      const { error: failure } = await createClient().auth.signInWithPassword({
+      const { error: failure } = await createAdminBrowserClient().auth.signInWithPassword({
         email: email.trim(),
         password,
       });

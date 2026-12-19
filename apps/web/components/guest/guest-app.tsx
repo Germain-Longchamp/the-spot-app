@@ -15,8 +15,6 @@ const messages = {
   closed: "Cet événement est terminé. Merci de votre visite !",
   connection_lost:
     "Nous n'arrivons pas à ouvrir l'événement. Vérifiez votre connexion, puis réessayez.",
-  storage_blocked:
-    "Votre navigateur bloque l'accès à cette page. Quittez la navigation privée, ou ouvrez ce lien dans Safari ou Chrome.",
 };
 
 function Message({
@@ -67,6 +65,18 @@ export function GuestApp({ token, children }: Props) {
   useEffect(() => {
     enter();
   }, [enter]);
+
+  // Last resort: the session ended anyway (refresh refused, another tab signed
+  // out). The guest goes back in at once with a new one instead of meeting
+  // refusals on every screen.
+  const joined = entry?.kind === "joined";
+  useEffect(() => {
+    if (!joined) return;
+    const { data } = createClient().auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") enter();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [joined, enter]);
 
   if (!entry) return <LoadingScreen message="Ouverture de l'événement…" />;
 

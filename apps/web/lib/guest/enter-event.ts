@@ -40,7 +40,7 @@ export interface GuestEvent {
 
 export type EntryOutcome =
   | { kind: "joined"; event: GuestEvent; guestId: string }
-  | { kind: "invalid" | "closed" | "connection_lost" | "storage_blocked" };
+  | { kind: "invalid" | "closed" | "connection_lost" };
 
 /** Reuses the session of this browser: a second scan is the same guest. */
 async function ensureSession(supabase: SupabaseClient): Promise<boolean> {
@@ -59,8 +59,8 @@ export async function enterEvent(
   supabase: SupabaseClient,
   token: string
 ): Promise<EntryOutcome> {
-  if (!navigator.cookieEnabled) return { kind: "storage_blocked" };
-
+  // No cookie needed any more (see lib/supabase/guest-storage.ts): a browser
+  // blocking cookies or storage still lets the guest in, for this visit.
   try {
     const entry = await supabase.rpc("get_event_entry", { p_token: token });
     if (entry.error) return { kind: "connection_lost" };
