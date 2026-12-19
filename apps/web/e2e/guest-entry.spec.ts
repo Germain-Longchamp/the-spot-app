@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockGuestBackend } from "./support/guest-mocks";
+import { mockGuestBackend, mockPhotoBackend } from "./support/guest-mocks";
 
 const URL = "/e/jeton-de-test";
 
@@ -87,16 +87,68 @@ test("sans réseau, l'invité peut réessayer", async ({ page }) => {
   await expect(page.getByRole("heading")).toBeVisible();
 });
 
-/** Cas limite : cookies bloqués, message clair et pas d'erreur technique. */
-test("navigateur bloquant les cookies : message clair", async ({ page }) => {
+/**
+ * Cas limite : cookies et stockage bloqués (navigation privée stricte).
+ * Depuis le 2026-12-19, l'invité entre quand même : la session tient dans la page.
+ */
+test("navigateur bloquant cookies et stockage : l'invité entre quand même", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "cookieEnabled", { value: false });
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("The operation is insecure.", "SecurityError");
+      },
+    });
   });
-  await mockGuestBackend(page);
+  const calls = await mockGuestBackend(page);
 
   await page.goto(URL);
 
-  await expect(page.getByText("Quittez la navigation privée")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Salon de démonstration" })).toBeVisible();
+  await expect(page.getByText("navigation privée")).toHaveCount(0);
+  expect(calls.signups).toBeGreaterThanOrEqual(1);
+  expect(calls.joins).toBeGreaterThanOrEqual(1);
+});
+
+/**
+ * Test grandeur nature du 2026-12-18 : sur iPhone, la session disparaissait du
+ * navigateur quelques secondes après l'entrée, et les requêtes suivantes
+ * partaient sans elle (refusées). La page garde maintenant la session en mémoire.
+ */
+test("la session tient même si le navigateur efface ce qu'il a gardé", async ({ page, context }) => {
+  const calls = await mockGuestBackend(page);
+  await mockPhotoBackend(page);
+  await page.goto(URL);
+  await expect(page.getByRole("heading", { name: "Salon de démonstration" })).toBeVisible();
+  const signups = calls.signups;
+
+  await context.clearCookies();
+  await page.evaluate(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+
+  const request = await page.waitForRequest("**/rest/v1/rpc/get_print_availability", {
+    timeout: 15_000,
+  });
+  const token = (request.headers().authorization ?? "").replace(/^Bearer /, "");
+  const payload = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString() || "{}");
+  expect(payload.role).toBe("authenticated");
+  // Same guest: no new anonymous sign-in behind the scenes.
+  expect(calls.signups).toBe(signups);
+});
+
+/** La session de l'invité n'est plus dans un cookie : seul l'admin en garde un. */
+test("aucun cookie de session pour l'invité", async ({ page, context }) => {
+  await mockGuestBackend(page);
+  await page.goto(URL);
+  await expect(page.getByRole("heading", { name: "Salon de démonstration" })).toBeVisible();
+
+  const cookies = await context.cookies();
+  expect(cookies.filter((cookie) => cookie.name.startsWith("sb-"))).toHaveLength(0);
+  expect(await page.evaluate(() => window.localStorage.getItem("the-spot-guest-session"))).toContain(
+    "access_token"
+  );
 });
 
 test("la page d'entrée n'est pas indexée", async ({ page }) => {

@@ -4,12 +4,12 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { AdminDenied } from "@/components/admin/admin-login";
-import { createClient } from "@/lib/supabase/client";
+import { createAdminBrowserClient } from "@/lib/supabase/admin-browser";
 
 function useSignOut() {
   const router = useRouter();
   return async () => {
-    await createClient().auth.signOut();
+    await createAdminBrowserClient().auth.signOut();
     router.refresh();
   };
 }
